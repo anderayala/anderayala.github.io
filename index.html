@@ -1,0 +1,1333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ander Ayala portfolio</title>
+<meta name="claude:search" content="A one-screen 3D artist portfolio where project panels flow in a diagonal 3D stream instead of a scrolling page. Scrolling, dragging or swiping turns the stream; when left alone it drifts on its own. Clicking a panel opens the project. Dark, glossy, gallery-like, similar to a WebGL carousel or showreel landing page.">
+<meta name="description" content="Portfolio of Ander Ayala — General 3D Artist / Engine Developer. Real-time 3D, VR and heritage reconstructions.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect x=%224%22 y=%228%22 width=%2224%22 height=%2216%22 rx=%223%22 fill=%22%23eeece8%22/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;600&family=Sora:wght@300;400&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0a0b0d;--ink:#eeece8;--mute:#9a9da3;--line:rgba(255,255,255,.14);--acc:#b9d4ff}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--acc);outline-offset:3px;border-radius:4px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#stage{position:fixed;inset:0;touch-action:none;background:#0a0b0d}
+#stage canvas{display:block;width:100%;height:100%}
+.shade{position:fixed;inset:auto 0 0 0;height:45%;pointer-events:none;background:linear-gradient(to top,rgba(10,11,13,.92),rgba(10,11,13,0))}
+.shade.top{inset:0 0 auto 0;height:130px;background:linear-gradient(to bottom,rgba(10,11,13,.9),rgba(10,11,13,0))}
+</style>
+<div id="stage" aria-hidden="true"></div>
+<div class="shade"></div>
+<div class="shade top"></div>
+
+<style>
+header{position:fixed;top:0;left:0;right:0;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:20px max(4vw,16px);z-index:5}
+.brand{font-weight:600;font-size:18px;letter-spacing:-.01em;text-decoration:none}
+nav{display:flex;gap:4px}
+nav button{padding:10px 14px;min-height:44px;font-size:14px;font-weight:600;color:var(--mute);border-radius:999px;transition:color .2s,background .2s}
+nav button:hover,nav button[aria-pressed=true]{color:var(--ink);background:rgba(255,255,255,.08)}
+</style>
+<header>
+  <a class="brand" id="brand" href="#">Ander Ayala</a>
+  <nav>
+    <button id="navWork" aria-pressed="true">Work</button>
+    <button id="navAbout">About</button>
+    <button id="navContact">Contact</button>
+  </nav>
+</header>
+
+<style>
+.hero{position:fixed;left:max(4vw,16px);bottom:max(5vh,24px);max-width:620px;z-index:4;pointer-events:none}
+.hero h1{font-family:Sora,Manrope,sans-serif;font-weight:300;font-size:clamp(30px,4vw,56px);line-height:1.06;letter-spacing:-.035em;margin:0 0 16px}
+.hero p{margin:0;color:var(--mute);max-width:40ch}
+.cap{position:fixed;right:max(4vw,16px);bottom:max(5vh,24px);z-index:4;text-align:right;max-width:min(380px,44vw);transition:opacity .35s}
+.cap.fade{opacity:0}
+.cap small{display:block;color:var(--mute);font-size:13px}
+.cap strong{display:block;font-weight:600;font-size:22px;line-height:1.2;margin:4px 0 0}
+.hint{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);font-size:13px;color:var(--mute);z-index:4;transition:opacity .6s;pointer-events:none}
+.hint.gone{opacity:0}
+@media (max-width:760px),(max-aspect-ratio:17/20){
+  .hero{left:16px;right:16px;bottom:auto;top:76px}
+  .hero h1{font-size:14px;font-weight:400;letter-spacing:0;line-height:1.4;color:var(--mute);margin:0}
+  .hero p{display:none}
+  .cap{left:16px;right:16px;bottom:max(28px,env(safe-area-inset-bottom));text-align:left;max-width:none;display:flex;align-items:flex-end;justify-content:space-between;gap:16px}
+  .cap strong{margin-bottom:0;font-size:20px}
+  .cap>div{flex:1}
+  .hint{display:none}
+}
+</style>
+<div class="hero">
+  <h1 id="role"></h1>
+  <p id="intro"></p>
+</div>
+<div class="cap" id="cap">
+  <div><small id="capMeta"></small><strong id="capTitle"></strong></div>
+</div>
+<div class="hint" id="hint">Scroll, drag or swipe</div>
+
+
+<style>
+.sheet{position:fixed;inset:0;z-index:10;display:none;background:rgba(6,7,9,.78);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.sheet.open{display:block;animation:in .35s ease}
+@keyframes in{from{opacity:0}}
+.card{position:absolute;inset:max(3vh,12px) max(4vw,12px);max-width:1180px;margin:0 auto;background:#121418;border:1px solid var(--line);border-radius:4px;overflow:auto;overscroll-behavior:contain}
+.close{position:sticky;top:12px;display:block;margin:12px 12px -56px auto;width:44px;height:44px;border-radius:50%;background:rgba(0,0,0,.55);font-size:24px;line-height:44px;z-index:2}
+.close:hover{background:rgba(255,255,255,.15)}
+.gstage{position:relative;width:100%;aspect-ratio:16/9;max-height:60vh;background:#050607;overflow:hidden}
+.gtrack{position:absolute;inset:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;cursor:grab;overscroll-behavior-x:contain}
+.gtrack::-webkit-scrollbar{display:none}.gtrack.drag{cursor:grabbing;scroll-snap-type:none}
+.gslide{position:relative;flex:0 0 100%;min-width:0;height:100%;scroll-snap-align:center;scroll-snap-stop:always}
+.gslide>img,.gslide>video,.gslide>iframe{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;border:0;display:block;background:#050607;user-select:none;-webkit-user-drag:none}
+.gbig{position:absolute;right:12px;bottom:12px;width:44px;height:44px;border-radius:8px;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.25);display:grid;place-items:center;z-index:3;transition:bottom .2s}
+.gbig:hover{background:rgba(255,255,255,.18)}.gbig svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.gstage.vid .gbig{bottom:64px}
+.gstage.big{position:fixed;inset:0;z-index:30;max-height:none;aspect-ratio:auto;width:100vw;height:100dvh}
+.gstage.big .gcount{top:max(12px,env(safe-area-inset-top))}
+.gstage:fullscreen{max-height:none;aspect-ratio:auto;width:100%;height:100%}
+.gcount{position:absolute;left:14px;top:12px;font-size:13px;padding:3px 9px;border-radius:999px;background:rgba(0,0,0,.55);z-index:2;pointer-events:none}
+.gplay{position:absolute;inset:0;display:grid;place-items:center;z-index:1}
+.gplay span{width:76px;height:76px;border-radius:50%;background:rgba(0,0,0,.6);border:1px solid rgba(255,255,255,.4);display:grid;place-items:center;font-size:28px;padding-left:5px}
+.gplay:hover span{background:rgba(255,255,255,.2)}
+.gext{position:absolute;left:14px;top:46px;font-size:13px;padding:4px 10px;border-radius:999px;background:rgba(0,0,0,.6);text-decoration:none;z-index:2}
+.gthumbs{display:flex;gap:6px;padding:10px 12px;overflow-x:auto;border-bottom:1px solid var(--line);cursor:grab;scrollbar-width:thin}.gthumbs.drag{cursor:grabbing}
+.gthumbs button{flex:none;position:relative;width:104px;aspect-ratio:16/9;padding:0;opacity:.55;outline:2px solid transparent;outline-offset:-2px;scroll-snap-align:center;transition:opacity .2s}
+.gthumbs button:hover{opacity:.85}.gthumbs button[aria-current=true]{opacity:1;outline-color:var(--ink)}
+.gthumbs img{width:100%;height:100%;object-fit:cover;display:block;-webkit-user-drag:none;user-select:none}
+.gthumbs i{position:absolute;inset:0;display:grid;place-items:center;font-style:normal;font-size:16px;text-shadow:0 1px 4px #000}
+.desc{margin:0 0 6px;max-width:65ch}
+.more{display:none}
+.acts{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px}
+.acts .grow{flex:1}
+@media (max-width:760px),(max-aspect-ratio:17/20){
+  .gthumbs{padding:8px 10px;gap:5px}.gthumbs button{width:64px}
+  .body{padding:14px 16px 20px;gap:6px}
+  .body h2{font-size:23px;line-height:1.15}
+  .body .meta{margin-top:4px;font-size:13px}
+  .desc{font-size:15px;line-height:1.45;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+  .desc.open{display:block}
+  .more{display:inline-block;color:var(--mute);font-size:14px;padding:4px 0;text-decoration:underline;min-height:32px}
+  .more[hidden]{display:none}
+  .acts{margin-top:10px;gap:8px;flex-wrap:nowrap}
+  .acts .btn{padding:10px 14px}
+  .acts .lbl{display:none}
+  .gext{font-size:12px}
+}
+.body{padding:clamp(20px,4vw,44px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:24px 48px}
+.body h2{font-family:Sora,Manrope,sans-serif;font-weight:300;font-size:clamp(28px,3.6vw,44px);line-height:1.08;letter-spacing:-.03em;margin:0}
+.body .meta{color:var(--mute);margin-top:10px}
+.body p{margin:0 0 20px;max-width:65ch}
+.btn{display:inline-flex;align-items:center;min-height:44px;padding:10px 20px;border-radius:999px;border:1px solid var(--line);text-decoration:none;font-weight:600;font-size:14px}
+.btn:hover{background:rgba(255,255,255,.08)}
+.links{display:flex;flex-wrap:wrap;gap:10px}
+.help{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:4px}
+.help>div{border:1px solid rgba(180,200,240,.12);background:rgba(255,255,255,.02);padding:16px 18px}
+.about .help h4{margin:0 0 6px;font-size:14px;font-weight:600;color:#d6dbe4;letter-spacing:.02em}
+.about .help p{margin:0;font-size:14px;line-height:1.55;color:var(--mute)}
+@media (max-width:700px){.help{grid-template-columns:1fr}}
+.pagenav{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;margin-top:40px;padding-top:22px;border-top:1px solid var(--line)}
+.contact{display:grid;grid-template-columns:auto 1fr;gap:10px 22px;margin:4px 0 28px;font-size:16px}
+.contact dt{color:var(--mute);font-size:12px;letter-spacing:.14em;text-transform:uppercase;padding-top:3px}
+.contact dd{margin:0}
+.contact a{color:#d6dbe4;text-decoration:none;border-bottom:1px solid rgba(180,200,240,.25)}
+.contact a:hover{border-color:rgba(180,200,240,.7)}
+.about p{font-size:clamp(15px,1.15vw,17px);line-height:1.65;color:#d6dbe4}
+.about h3{font-size:12px;font-weight:500;letter-spacing:.14em;text-transform:uppercase;color:var(--mute);margin:30px 0 12px}
+.tags{display:flex;flex-wrap:wrap;gap:8px;max-width:70ch}
+.portrait{display:block;width:clamp(120px,15vw,190px);aspect-ratio:1;border-radius:50%;margin:0 0 26px;box-shadow:0 0 0 1px rgba(180,200,240,.18),0 0 40px rgba(60,90,170,.18)}
+@media (max-width:760px){.portrait{width:110px;margin-bottom:18px}}
+.tags span{font-size:13px;padding:6px 12px;border-radius:999px;border:1px solid rgba(180,200,240,.16);background:rgba(120,150,220,.06);color:#c9d1de}
+.pager{display:flex;gap:10px;margin-top:8px}
+@media (max-width:760px){.body{grid-template-columns:minmax(0,1fr)}.card{inset:0;border-radius:0}}
+</style>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="shTitle">
+  <div class="card" id="card">
+    <button class="close" id="shClose" aria-label="Close">×</button>
+    <div id="shContent"></div>
+  </div>
+</div>
+
+<nav class="sr" aria-label="Projects" id="srList"></nav>
+
+<script src="projects.js"></script>
+<script type="importmap">
+{"imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+
+{
+const SITE = window.SITE || {}, P = (window.PROJECTS || []).filter(p => p && p.title);
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+// phones and tablets get a lighter version: lower render resolution, simpler shaders, fewer layers and bubbles
+const LITE = matchMedia('(max-width: 760px), (pointer: coarse)').matches;
+
+/* ---------- settings you can tweak ---------- */
+const AUTO_SPEED = 0.32;   // panels per second when drifting on its own
+const IDLE_MS    = 2500;   // wait this long after the last scroll before drifting
+const STEP_OUT    = 0.5;   // how far the centre card steps out of the ring
+const SCROLL_POWER = 0.0085; // how far one scroll tick turns the ring
+const SMOOTHING  = 0.32;   // seconds the motion takes to settle (higher = softer)
+const FOCUS_GROW  = 0.15;  // how much the centre card grows
+const HOVER_GROW  = 0.12;  // how much a card grows under the mouse (tested not to touch its neighbours)
+const HOVER_LIFT  = 0.15;  // how far it rises when hovered
+const BLOOM_STRENGTH  = 0.28;  // how strong the glow is on computers (0 = off)
+const BLOOM_PHONE     = 0.16;  // same, on phones
+const BLOOM_RADIUS    = 0.95;  // how far the glow spreads (higher = softer)
+const BLOOM_THRESHOLD = 0.9;   // only things brighter than this glow
+const IMAGE_MAX       = 0.9;   // images stay just under the threshold so they stay crisp
+const POP_TIME    = 0.32;  // seconds a clicked card pops before the project opens
+const VORTEX        = true;     // the fluid vortex through the middle of the ring (false = off)
+const VORTEX_COLORS = ['#0b1a3d', '#2f62d8', '#a9c8ff'];   // deep navy, cobalt, ice blue
+const VORTEX_ACCENT = '#d9b46a';  // the odd warm gold bead and glint
+const VORTEX_GLOW   = 1.0;      // how strongly the fluid layers show
+const VORTEX_SPEED  = 1.0;      // how fast it swirls and flows
+const VORTEX_LIGHTS = [1.0, 0.55];   // the lights drifting down the vortex, by size (add or remove numbers for more or fewer)
+const VORTEX_LIGHT_LOOP = 24;  // seconds for a light to drift from the top of the vortex to the bottom
+const PANEL_LIGHT   = 26;       // how strongly the vortex's lights light up the panels' frames (0 = not at all)
+const PANEL_GLASS   = 1.0;      // how much the panels' glass catches the vortex's lights (0 = no glass)
+const PANEL_SOFT    = 0;        // how far the panels' soft, cloudy edges reach into the picture (0 = hard edges)
+const SHARK         = true;     // a shark that now and then glides through the scene (false = never)
+const SHARK_FIRST   = [15, 35]; // seconds before it first appears (random, between these two)
+const SHARK_EVERY   = [40, 90]; // seconds between later appearances
+const SHARK_CLOSE   = 0;        // chance (0 to 1) that a pass comes close, beneath the ring, instead of deep behind it
+const SHARK_GLOW    = 0.2;      // the faint light that travels behind it, lighting up the smoke to reveal its silhouette
+const FISH          = true;     // small schools of dark fish swimming along the vortex (false = none)
+const FISH_SCHOOLS  = 2;        // how many groups can be around at once (each visit is a solo fish, a pair or a small school)
+const FISH_PER_SCHOOL = 16;     // fish in each school
+const FISH_EVERY    = [15, 40];  // seconds a school waits before its next visit (random, between these two)
+const FISH_SIZE     = 1.0;      // how big the fish are
+const FISH_ALPHA    = 0.8;      // how visible the fish are (0..1; lower = more subtle)
+const SMOKE_WALL    = 0.7;      // the barely visible wall of dark smoke in the background (0 = none)
+const LIGHT_RAYS    = 1.0;      // dim shafts of light shining down from above, rippling as if through water (0 = none)
+const SHARK_SPEED   = 1.4;      // how fast it swims
+const PANEL_CLOUD   = 0.8;      // how dense the dark cloud behind each image is (0 = no cloud)
+const PANEL_CLOUD_SIZE = 1.2;  // how far the cloud billows out around the image
+const PANEL_DEPTH   = 1.0;      // how much panels further back take on the scene's cool navy (0 = not at all)
+const VORTEX_REACT  = 1.2;      // how strongly scrolling the panels stirs the bubbles (0 = not at all)
+const VORTEX_REACT_MAX = 5;    // the most they can speed up (times their normal speed, roughly)
+const VORTEX_BEADS  = 700;      // soap bubbles riding the flow (0 = none; phones get about half)
+
+document.title = (SITE.name || 'Portfolio') + ' portfolio';
+$('brand').textContent = SITE.name || '';
+$('role').textContent = (SITE.role || '').replace(/ \/ /g, '\u00a0/ ');   // keep the slash on the first line
+$('intro').textContent = SITE.intro || '';
+$('srList').innerHTML = P.map((p, i) => `<button data-i="${i}">${esc(p.title)}</button>`).join('');
+
+/* ---------- overlay sheets ---------- */
+const sheet = $('sheet'), content = $('shContent');
+let openIdx = -1, sheetOpen = false;
+function show(html, label) {
+  galStep = null; galExit = null; content.innerHTML = html; sheet.classList.add('open'); sheetOpen = true;
+  $('card').scrollTop = 0; $('shClose').focus();
+  for (const b of document.querySelectorAll('nav button')) b.setAttribute('aria-pressed', b.id === label);
+}
+function hide() {
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  sheet.classList.remove('open'); sheetOpen = false; openIdx = -1; galStep = null; galExit = null; content.innerHTML = '';
+  for (const b of document.querySelectorAll('nav button')) b.setAttribute('aria-pressed', b.id === 'navWork');
+  lastInput = performance.now();
+}
+let popCard = () => {};
+let galStep = null, galExit = null;
+function openProject(i) {
+  const p = P[(i % P.length + P.length) % P.length]; openIdx = P.indexOf(p);
+  const meta = [p.year, p.category].filter(Boolean).map(esc).join(' · ');
+  const all = (p.gallery && p.gallery.length ? p.gallery : [p.image]).map(g => typeof g === 'string' ? { image: g } : g);
+  const items = all.filter(g => !g.image).concat(all.filter(g => g.image));   // videos always first
+  const thumbOf = g => g.image || g.poster || p.image;
+  const slide = (g, k) => g.image
+    ? `<div class="gslide"><img src="${esc(g.image)}" alt="${esc(p.title)} – image ${k + 1}" draggable="false" ${k > 1 ? 'loading="lazy"' : ''}></div>`
+    : g.video
+    ? `<div class="gslide"><video src="${esc(g.video)}" poster="${esc(g.poster || '')}" controls playsinline preload="none"></video>
+        <a class="gext" href="${esc(p.link || g.video)}" target="_blank" rel="noopener">Not playing? Watch on ArtStation ↗</a></div>`
+    : `<div class="gslide" data-yt="${esc(g.youtube)}"><img src="${esc(g.poster || '')}" alt="" draggable="false"><button class="gplay" aria-label="Play video"><span>▶</span></button>
+        <a class="gext" href="https://www.youtube.com/watch?v=${encodeURIComponent(g.youtube)}" target="_blank" rel="noopener">Watch on YouTube ↗</a></div>`;
+  const many = items.length > 1;
+  show(`<div class="gstage"><div class="gtrack" id="gTrack">${items.map(slide).join('')}</div>
+      ${many ? `<span class="gcount" id="gCount"></span>` : ''}
+      <button class="gbig" id="gBig" aria-label="Enlarge" title="Enlarge"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div>
+    ${many ? `<div class="gthumbs" id="gThumbs">${items.map((g, k) => `<button data-k="${k}" aria-label="Show item ${k + 1}"><img src="${esc(thumbOf(g))}" alt="" loading="lazy" draggable="false">${g.image ? '' : '<i>▶</i>'}</button>`).join('')}</div>` : ''}
+    <div class="body"><div><h2 id="shTitle">${esc(p.title)}</h2>${meta ? `<div class="meta">${meta}</div>` : ''}</div>
+    <div>${p.description ? `<p class="desc" id="gDesc">${esc(p.description)}</p><button class="more" id="gMore">More</button>` : ''}
+    <div class="acts">${p.link ? `<a class="btn" href="${esc(p.link)}" target="_blank" rel="noopener">View on ArtStation ↗</a>` : ''}<span class="grow"></span>
+      <button class="btn" id="prevP" aria-label="Previous project">←<span class="lbl">&nbsp;Previous project</span></button>
+      <button class="btn" id="nextP" aria-label="Next project"><span class="lbl">Next project&nbsp;</span>→</button></div></div></div>`, 'navWork');
+  const more = $('gMore');
+  if (more) {                                                // "More" only when the text is actually cut off
+    const d = $('gDesc');
+    requestAnimationFrame(() => { if (d.scrollHeight <= d.clientHeight + 2) more.hidden = true; });
+    more.onclick = () => { const o = d.classList.toggle('open'); more.textContent = o ? 'Less' : 'More'; };
+  }
+
+  const track = $('gTrack'), thumbs = $('gThumbs');
+  let cur = -1, want = 0, anim = null;
+  function go(k, smooth = true) {                           // glide to item k (our own easing, so snapping can't fight it)
+    want = Math.max(0, Math.min(items.length - 1, k));
+    const to = want * track.clientWidth, from = track.scrollLeft;
+    cancelAnimationFrame(anim); track.classList.add('drag');
+    if (!smooth || reduce) { track.scrollLeft = to; track.classList.remove('drag'); update(); return; }
+    const t0 = performance.now(), dur = 420;
+    const step = now => {
+      const t = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - t, 3);
+      track.scrollLeft = from + (to - from) * e;
+      if (t < 1) anim = requestAnimationFrame(step); else { anim = null; track.classList.remove('drag'); update(); }
+    };
+    anim = requestAnimationFrame(step);
+  }
+  function update() {                                        // which item is showing
+    const k = Math.round(track.scrollLeft / Math.max(1, track.clientWidth));
+    if (!anim && !track.classList.contains('drag')) want = k;
+    if (k === cur) return; cur = k;
+    if (many) $('gCount').textContent = `${cur + 1} / ${items.length}`;
+    track.parentElement.classList.toggle('vid', !!items[cur] && !!items[cur].video);
+    track.querySelectorAll('video').forEach((v, i) => { if (!v.paused) v.pause(); });
+    if (thumbs) for (const b of thumbs.children) { const on = +b.dataset.k === cur; b.setAttribute('aria-current', on); if (on) b.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' }); }
+  }
+  track.addEventListener('scroll', () => requestAnimationFrame(update), { passive: true });
+  // Enlarge: true fullscreen where the browser allows it, otherwise fill the window.
+  const gst = track.parentElement, big = $('gBig');
+  const ICON_OPEN = '<svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
+  const ICON_CLOSE = '<svg viewBox="0 0 24 24"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>';
+  const isBig = () => gst.classList.contains('big') || document.fullscreenElement === gst;
+  function setBig(on) {
+    const k = want;
+    if (on) { gst.classList.add('big'); try { const r = gst.requestFullscreen && gst.requestFullscreen(); if (r && r.catch) r.catch(() => {}); } catch (e) {} }
+    else { gst.classList.remove('big'); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); }
+    big.innerHTML = on ? ICON_CLOSE : ICON_OPEN; big.setAttribute('aria-label', on ? 'Exit enlarged view' : 'Enlarge'); big.title = big.getAttribute('aria-label');
+    requestAnimationFrame(() => go(k, false));             // stay on the same item at the new size
+  }
+  big.onclick = () => setBig(!isBig());
+  gst.addEventListener('dblclick', e => { if (!e.target.closest('video,iframe,a,button')) setBig(!isBig()); });
+  document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && gst.classList.contains('big')) setBig(false); });
+  new ResizeObserver(() => { if (!anim && !track.classList.contains('drag')) track.scrollLeft = want * track.clientWidth; }).observe(track);
+  galExit = () => { if (isBig()) { setBig(false); return true; } return false; };
+  track.addEventListener('click', e => {                     // YouTube: load the player on click
+    const b = e.target.closest('.gplay'); if (!b) return;
+    const sl = b.parentElement, id = sl.dataset.yt;
+    sl.querySelector('img').outerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?autoplay=1&rel=0" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen title="${esc(p.title)} video"></iframe>`;
+    b.remove();
+  });
+
+  // Mouse wheel: one notch = one item. Trackpads and touch scroll sideways natively.
+  let wheelLock = 0;
+  track.parentElement.addEventListener('wheel', e => {
+    if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+    e.preventDefault(); e.stopPropagation();
+    const now = performance.now(); if (now < wheelLock || Math.abs(e.deltaY) < 4) return;
+    wheelLock = now + 250; go(want + Math.sign(e.deltaY));
+  }, { passive: false });
+  if (thumbs) thumbs.addEventListener('wheel', e => {
+    if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+    e.preventDefault(); e.stopPropagation(); thumbs.scrollLeft += e.deltaY;
+  }, { passive: false });
+
+  // Drag with the mouse (touch already swipes natively).
+  function dragScroll(el, onEnd) {
+    let d = null;
+    el.addEventListener('pointerdown', e => {
+      if (e.pointerType !== 'mouse' || e.button !== 0 || e.target.closest('video,iframe,a,.gplay')) return;
+      cancelAnimationFrame(anim);
+      d = { x: e.clientX, left: el.scrollLeft, moved: 0, t: performance.now(), v: 0, lx: e.clientX, id: e.pointerId };
+    });
+    el.addEventListener('pointermove', e => {
+      if (!d) return;
+      const dx = e.clientX - d.x;
+      if (!d.moved && Math.abs(dx) < 5) return;
+      if (!d.moved) { el.classList.add('drag'); el.setPointerCapture(d.id); }
+      d.moved = 1; el.scrollLeft = d.left - dx;
+      const now = performance.now(); d.v = (e.clientX - d.lx) / Math.max(1, now - d.t); d.lx = e.clientX; d.t = now;
+    });
+    const end = () => {
+      if (!d) return; const was = d; d = null;
+      if (was.moved) { el.dataset.dragged = '1'; setTimeout(() => delete el.dataset.dragged, 0); if (onEnd) onEnd(was); else el.classList.remove('drag'); }
+    };
+    el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+  }
+  dragScroll(track, w => {                                   // settle on the nearest item, with a flick
+    const pos = track.scrollLeft / track.clientWidth, start = w.left / track.clientWidth;
+    go(Math.abs(w.v) > 0.3 || Math.abs(pos - start) > 0.2 ? (pos > start ? Math.ceil(pos - 0.0001) : Math.floor(pos + 0.0001)) : Math.round(pos));
+  });
+  if (thumbs) {
+    dragScroll(thumbs);
+    thumbs.addEventListener('click', e => { if (thumbs.dataset.dragged) return; const b = e.target.closest('button'); if (b) go(+b.dataset.k); });
+  }
+  galStep = d => go(want + d);
+  go(0, false); update();
+  $('prevP').onclick = () => { goTo(openIdx - 1); openProject(openIdx - 1); };
+  $('nextP').onclick = () => { goTo(openIdx + 1); openProject(openIdx + 1); };
+}
+function pageNav(other) {
+  return `<div class="pagenav"><button class="btn" data-go="work">← Projects</button><button class="btn" data-go="${other}">${other === 'about' ? 'About' : 'Contact'} →</button></div>`;
+}
+function openAbout() {
+  show(`<div class="body" style="padding-top:72px"><div>${SITE.photo ? `<img class="portrait" src="${esc(SITE.photo)}" alt="${esc(SITE.name)}">` : ''}<h2 id="shTitle">About</h2><div class="meta">${esc(SITE.role)}</div></div>
+    <div class="about">${[].concat(SITE.about || []).map(p => `<p>${esc(p)}</p>`).join('')}
+      ${(SITE.focus || []).length ? `<h3>What I do</h3><div class="tags">${SITE.focus.map(t => `<span>${esc(t)}</span>`).join('')}</div>` : ''}
+      ${(SITE.tools || []).length ? `<h3>Tools</h3><div class="tags">${SITE.tools.map(t => `<span>${esc(t)}</span>`).join('')}</div>` : ''}
+      ${SITE.location ? `<p class="meta" style="margin-top:26px">Based in ${esc(SITE.location)}</p>` : ''}${pageNav('contact')}</div></div>`, 'navAbout');
+}
+function openContact() {
+  const links = (SITE.links || []).filter(l => l.url);
+  show(`<div class="body" style="padding-top:72px"><div><h2 id="shTitle">Contact</h2><div class="meta">Open to new projects and roles.</div></div>
+    <div><dl class="contact">
+      ${SITE.email ? `<dt>Email</dt><dd><a href="mailto:${esc(SITE.email)}">${esc(SITE.email)}</a></dd>` : ''}
+      ${SITE.phone ? `<dt>Phone</dt><dd><a href="tel:${esc(SITE.phone.replace(/[^+\d]/g, ''))}">${esc(SITE.phone)}</a></dd>` : ''}
+    </dl>
+    <div class="links">${SITE.email ? `<a class="btn" href="mailto:${esc(SITE.email)}">Email ✉</a>` : ''}${links.map(l => `<a class="btn" href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)} ↗</a>`).join('')}</div>
+    <div class="about">
+      ${SITE.interests ? `<h3>Projects I love</h3><p>${esc(SITE.interests)}</p>` : ''}
+      ${(SITE.help || []).length ? `<h3>How I can help</h3><div class="help">${SITE.help.map(x => `<div><h4>${esc(x.title)}</h4><p>${esc(x.text)}</p></div>`).join('')}</div>` : ''}
+    </div>${pageNav('about')}</div></div>`, 'navContact');
+}
+$('shClose').onclick = hide;
+sheet.addEventListener('click', e => { if (e.target === sheet) hide(); });
+sheet.addEventListener('click', e => { const g = e.target.closest('[data-go]'); if (!g) return;
+  const go = g.dataset.go; if (go === 'work') hide(); else if (go === 'about') openAbout(); else openContact(); });
+$('navWork').onclick = hide; $('navAbout').onclick = openAbout; $('navContact').onclick = openContact;
+$('brand').onclick = e => { e.preventDefault(); hide(); };
+$('srList').addEventListener('click', e => { const b = e.target.closest('button'); if (b) popCard(+b.dataset.i); });
+
+/* ---------- 3D stage ---------- */
+const stage = $('stage');
+let renderer;
+try { renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true }); }
+catch (e) { stage.textContent = ''; $('srList').classList.remove('sr'); }
+
+let off = 0, tgt = 0, lastInput = -1e9, dragging = false, current = -1, auto = 0, snapped = true;
+const N = P.length;
+let S = 0;   // number of cards on the ring (a multiple of the number of projects)
+function goTo(i) { const b = Math.round(tgt), d = (((i - b) % N) + N) % N; tgt = b + (d > N / 2 ? d - N : d); lastInput = performance.now(); auto = 0; snapped = true; }
+
+if (renderer && N) {
+  renderer.setPixelRatio(Math.min(devicePixelRatio, LITE ? 1.25 : 2));
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.NoToneMapping;   // images keep their true colours; bloom works on the bright highlights
+  stage.appendChild(renderer.domElement);
+
+  const scene = new THREE.Scene();
+  scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+  scene.fog = new THREE.Fog(0x080b14, 9.5, 17);   // the back of the ring sinks into navy darkness
+  {                                                         // soft background glow, drawn in 3D so the bloom sees it
+    const cv = document.createElement('canvas'); cv.width = cv.height = 512;
+    const gx = cv.getContext('2d'), gr = gx.createRadialGradient(330, 180, 0, 330, 180, 420);
+    gr.addColorStop(0, '#1b1e24'); gr.addColorStop(0.6, '#0a0b0d'); gr.addColorStop(1, '#0a0b0d');
+    gx.fillStyle = gr; gx.fillRect(0, 0, 512, 512);
+    const bg = new THREE.CanvasTexture(cv); bg.colorSpace = THREE.SRGBColorSpace; scene.background = bg;
+  }
+  const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 50);
+  const composer = new EffectComposer(renderer);
+  composer.addPass(new RenderPass(scene, camera));
+  composer.addPass(new ShaderPass({                         // cap tiny ultra-bright glints so the bloom can't flood the screen
+    uniforms: { tDiffuse: { value: null } },
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: 'uniform sampler2D tDiffuse; varying vec2 vUv; void main(){ vec4 c = texture2D(tDiffuse, vUv); gl_FragColor = vec4(min(c.rgb, vec3(2.5)), c.a); }' }));
+  const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), BLOOM_STRENGTH, BLOOM_RADIUS, BLOOM_THRESHOLD);
+  composer.addPass(bloom);
+  composer.addPass(new OutputPass());
+  const key = new THREE.DirectionalLight(0xffffff, 0.55); key.position.set(-3, 5, 6); scene.add(key);
+
+  const W = 1.6, H = 1.0, D = 0.07, FW = W - 0.03, FH = H - 0.03;   // square corners, thin metal rim
+  const bodyGeo = new RoundedBoxGeometry(W, H, D, 2, 0.008);
+  const faceGeo = new THREE.PlaneGeometry(FW, FH);
+  const metal = new THREE.MeshPhysicalMaterial({ color: 0x1a202b, metalness: 0.85, roughness: 0.2, clearcoat: 1, clearcoatRoughness: 0.08, envMapIntensity: 0.6 });   // smoked glass frames, lit by the vortex
+
+  // the vortex's lights, in the world: they light the frames and glint on the panels' glass
+  const vLightsW = Array.from({ length: Math.max(1, VORTEX_LIGHTS.length) }, () => new THREE.Vector3(0, 50, 0));
+  const vLightsStr = new Float32Array(Math.max(1, VORTEX_LIGHTS.length));
+  const vPoint = vLightsW.map(() => { const l = new THREE.PointLight(0xb8ccff, 0, 0, 2); scene.add(l); return l; });
+  const panelGlass = new THREE.ShaderMaterial({
+    uniforms: { lw: { value: vLightsW }, ls: { value: vLightsStr }, k: { value: PANEL_GLASS } },
+    vertexShader: `varying vec3 vW; varying vec3 vN; varying vec2 vUv;
+      void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal); vUv = uv;
+        gl_Position = projectionMatrix * viewMatrix * w; }`,
+    fragmentShader: `uniform vec3 lw[${Math.max(1, VORTEX_LIGHTS.length)}]; uniform float ls[${Math.max(1, VORTEX_LIGHTS.length)}]; uniform float k;
+      varying vec3 vW; varying vec3 vN; varying vec2 vUv;
+      void main(){
+        vec3 N = normalize(vN), V = normalize(cameraPosition - vW); if (dot(N, V) < 0.0) N = -N;
+        vec3 col = vec3(0.0);
+        for (int i = 0; i < ${Math.max(1, VORTEX_LIGHTS.length)}; i++) {
+          vec3 Lv = lw[i] - vW; float d = length(Lv); vec3 L = Lv / d;
+          float lit = ls[i] / (1.0 + d * d * 0.18);
+          vec3 R = reflect(-L, N); float rv = max(dot(R, V), 0.0);
+          col += vec3(0.75, 0.85, 1.0) * (pow(rv, 70.0) * 1.6 + pow(rv, 8.0) * 0.12) * lit;   // the light's reflection gliding over the glass
+          col += vec3(0.35, 0.5, 0.95) * 0.06 * lit * max(dot(N, L), 0.0);                    // a cool spill of light
+        }
+        float fres = pow(1.0 - max(dot(N, V), 0.0), 4.0);
+        col += vec3(0.25, 0.32, 0.45) * fres * 0.12;                                          // glassy sheen at grazing angles
+        float fade = smoothstep(0.0, 0.28, min(min(vUv.x, 1.0 - vUv.x), min(vUv.y, 1.0 - vUv.y)) * 2.0);   // dissolves towards the edge
+        gl_FragColor = vec4(col * k * fade, 1.0);
+      }`,
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
+
+
+  // soft, cloud-like panels: the image dissolves into the dark at its edges, irregular like the edge of a cloud,
+  // slowly breathing; the middle of the picture stays fully clear
+  const softTime = { value: 0 };
+  const SOFT_GLSL = `
+    uniform float softTime; uniform float softSeed; varying vec2 vSoft;
+    float sh(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+    float sn(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
+      return mix(mix(mix(sh(i), sh(i + vec3(1,0,0)), f.x), mix(sh(i + vec3(0,1,0)), sh(i + vec3(1,1,0)), f.x), f.y),
+                 mix(mix(sh(i + vec3(0,0,1)), sh(i + vec3(1,0,1)), f.x), mix(sh(i + vec3(0,1,1)), sh(i + vec3(1,1,1)), f.x), f.y), f.z); }
+    float softMask(vec2 u){
+      ${PANEL_SOFT <= 0 ? 'return 1.0;' : ''}
+      float dx = min(u.x, 1.0 - u.x) * ${FW.toFixed(3)}, dy = min(u.y, 1.0 - u.y) * ${FH.toFixed(3)};
+      float d = -log(exp(-dx * 14.0) + exp(-dy * 14.0)) / 14.0;                  // distance to the edge, corners rounded off
+      vec3 q = vec3(u * vec2(5.0, 3.2), softTime * 0.18 + softSeed);
+      float n = sn(q) * 0.6 + sn(q * 2.3 + 3.1) * 0.4;                            // a cloudy, slowly breathing edge
+      return smoothstep(0.0, ${PANEL_SOFT.toFixed(3)}, d - ${(PANEL_SOFT * 0.15).toFixed(3)} + (n - 0.5) * ${(PANEL_SOFT * 0.9).toFixed(3)});
+    }`;
+  function softenCard(mat, seed) {
+    mat.transparent = true; mat.depthWrite = false;
+    mat.customProgramCacheKey = () => 'softcard';
+    mat.onBeforeCompile = sh => {
+      sh.uniforms.softTime = softTime; sh.uniforms.softSeed = { value: seed };
+      sh.vertexShader = 'varying vec2 vSoft;\n' + sh.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\n  vSoft = uv;');
+      sh.fragmentShader = SOFT_GLSL + '\n' + sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n  diffuseColor.a *= softMask(vSoft);');
+    };
+  }
+
+  // a dark, soft cloud behind every image, billowing out past its edges; slow puffs drift through it and it catches
+  // a faint silver lining when the vortex's lights pass nearby
+  const cloudGeo = new THREE.PlaneGeometry(W * PANEL_CLOUD_SIZE, H * PANEL_CLOUD_SIZE * 1.25);
+  const cloudBase = new THREE.ShaderMaterial({
+    uniforms: { time: softTime, seed: { value: 0 }, lw: { value: vLightsW }, ls: { value: vLightsStr }, k: { value: PANEL_CLOUD } },
+    vertexShader: `varying vec2 vP; varying vec3 vW;
+      void main(){ vP = (uv - 0.5) * vec2(${(W * PANEL_CLOUD_SIZE).toFixed(3)}, ${(H * PANEL_CLOUD_SIZE * 1.25).toFixed(3)});
+        vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+    fragmentShader: `uniform float time; uniform float seed; uniform vec3 lw[${Math.max(1, VORTEX_LIGHTS.length)}]; uniform float ls[${Math.max(1, VORTEX_LIGHTS.length)}]; uniform float k;
+      varying vec2 vP; varying vec3 vW;
+      float ch(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+      float cn(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(mix(ch(i), ch(i + vec3(1,0,0)), f.x), mix(ch(i + vec3(0,1,0)), ch(i + vec3(1,1,0)), f.x), f.y),
+                   mix(mix(ch(i + vec3(0,0,1)), ch(i + vec3(1,0,1)), f.x), mix(ch(i + vec3(0,1,1)), ch(i + vec3(1,1,1)), f.x), f.y), f.z); }
+      float cf(vec3 p){ float v = 0.0, a = 0.5; for (int i = 0; i < ${LITE ? 3 : 5}; i++) { v += a * cn(p); p = p * 2.05 + 4.7; a *= 0.5; } return v; }
+      void main(){
+        vec2 core = vec2(${(W * 0.42).toFixed(3)}, ${(H * 0.4).toFixed(3)});
+        float d = length(max(abs(vP) - core, 0.0));                                     // distance beyond the picture
+        vec3 q = vec3(vP * 2.1 + seed, time * 0.07 + seed);
+        float w = cf(q * 0.7 + vec3(0.0, time * 0.03, 0.0));
+        float n = cf(q + 1.8 * w);                                                       // billowing puffs
+        float reach = ${(0.2 * PANEL_CLOUD_SIZE).toFixed(3)} + (n - 0.5) * 0.36;
+        float a = 1.0 - smoothstep(reach * 0.25, reach, d);
+        a *= 0.55 + 0.45 * smoothstep(0.25, 0.75, n);                                    // denser and thinner patches
+        vec3 col = vec3(0.012, 0.016, 0.028) + vec3(0.03, 0.038, 0.06) * pow(n, 2.5);   // dark, with softly lighter puffs
+        float lit = 0.0;
+        for (int i = 0; i < ${Math.max(1, VORTEX_LIGHTS.length)}; i++) { vec3 dl = lw[i] - vW; lit += ls[i] / (1.0 + dot(dl, dl) * 0.25); }
+        col += vec3(0.4, 0.5, 0.75) * lit * (0.015 + 0.14 * smoothstep(0.35, 0.95, 1.0 - a)) * n;  // a faint silver lining near the lights
+        gl_FragColor = vec4(col, a * k);
+      }`,
+    transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
+
+  const maxAniso = renderer.capabilities.getMaxAnisotropy();
+  function fit(tex, iw, ih) {
+    const ia = iw / ih, pa = FW / FH;
+    if (ia > pa) { tex.repeat.set(pa / ia, 1); tex.offset.set((1 - pa / ia) / 2, 0); }
+    else { tex.repeat.set(1, ia / pa); tex.offset.set(0, (1 - ia / pa) / 2); }
+    tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = maxAniso; tex.needsUpdate = true;
+  }
+  function fallback(p) {
+    const c = document.createElement('canvas'); c.width = 800; c.height = 500;
+    const g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 800, 500);
+    gr.addColorStop(0, '#2b3038'); gr.addColorStop(1, '#121418'); g.fillStyle = gr; g.fillRect(0, 0, 800, 500);
+    g.fillStyle = '#eeece8'; g.font = '300 52px Manrope, sans-serif'; g.fillText(p.title, 48, 430);
+    const t = new THREE.CanvasTexture(c); fit(t, 800, 500); return t;
+  }
+  const loader = new THREE.TextureLoader();
+  const textures = P.map(p => {
+    const t = fallback(p);
+    if (p.image) loader.load(p.image, img => { t.dispose(); t.image = img.image; fit(t, img.image.width, img.image.height); }, undefined, () => {});
+    return t;
+  });
+
+  const slots = [], hitList = [];
+  function buildSlots(count) {
+    for (const sl of slots) scene.remove(sl.g);
+    slots.length = 0; hitList.length = 0; S = count;
+    for (let i = 0; i < S; i++) {
+      const g = new THREE.Group();
+      const body = new THREE.Mesh(bodyGeo, metal);
+      const mat = new THREE.MeshBasicMaterial({ map: textures[i % N], toneMapped: false });
+      softenCard(mat, i * 1.37); body.visible = false;            // no hard frame: the body only catches the mouse
+      const face = new THREE.Mesh(faceGeo, mat); face.position.z = D / 2 + 0.002;
+      const back = new THREE.Mesh(faceGeo, mat); back.position.z = -D / 2 - 0.002; back.rotation.y = Math.PI;
+      const glassF = new THREE.Mesh(faceGeo, panelGlass); glassF.position.z = D / 2 + 0.004;
+      const glassB = new THREE.Mesh(faceGeo, panelGlass); glassB.position.z = -D / 2 - 0.004; glassB.rotation.y = Math.PI;
+      body.userData.slot = face.userData.slot = back.userData.slot = i;
+      const cloud = new THREE.Mesh(cloudGeo, cloudBase.clone()); cloud.material.uniforms.time = softTime;
+      cloud.material.uniforms.lw = cloudBase.uniforms.lw; cloud.material.uniforms.ls = cloudBase.uniforms.ls; cloud.material.uniforms.seed.value = i * 3.71;
+      cloud.visible = PANEL_CLOUD > 0;
+      g.add(cloud, body, face, back, glassF, glassB); scene.add(g); hitList.push(body, face, back);
+      slots.push({ g, mat, hover: 0, cloud, glass: [glassF, glassB] });
+    }
+  }
+
+  /* ---------- the ring ----------
+     Seen from above, the cards stand on a perfect circle, all at the same height,
+     each leaning the same way so neighbours overlap like fanned cards without ever
+     touching. The card at the centre of the screen steps out of the circle, turns
+     to face you and grows, then slides back into the ring.
+     wide = computer screens (horizontal ring), tall = phones (upright ring). */
+  const LAYOUTS = {
+    wide: { R: 3.4, centre: [0, 0.35, 0], spin: [0, 1, 0], along: [1, 0, 0], cam: [0, 1.6, 10.2], look: [0, -0.45, 0], fov: 32, along_size: 'W', spacing: 0.62, min: 0.52, lean: 1.2, margin: 0.3 },
+    tall: { R: 3.0, centre: [0, -0.15, 0], spin: [1, 0, 0], along: [0, -1, 0], cam: [1.0, -0.15, 11.6], look: [0, -0.15, 3.5], fov: 36, along_size: 'H', spacing: 0.42, min: 0.36, lean: 1.2, margin: 0.15 }
+  };
+  const V = (x, y, z) => new THREE.Vector3(x, y, z);
+  const u = V(0, 0, 1), A = V(0, 1, 0), C = V(0, 0, 0), n = V(0, 0, 1);
+  const q = new THREE.Quaternion(), ql = new THREE.Quaternion();
+  let mobile = null, c = LAYOUTS.wide, ringR = 3.4, step = 0.2, spread = 0.2, dirX = 1, dirY = 0;
+  function ring(L) {                       // fit a whole number of rounds of projects on the circle
+    // half = half the card's size along the ring: its width on computers, its height on phones
+    const half = (L.along_size === 'H' ? H : W) / 2, need = r => Math.max(0, half * (1 + FOCUS_GROW) + half * Math.cos(L.lean) + L.margin - L.min) / r;
+    let r = L.R, count;
+    for (let k = 0; k < 40; k++) {
+      const arc = (2 * Math.PI - 2 * need(r)) * r;
+      count = Math.max(N, Math.round(arc / L.spacing / N) * N);
+      while (count > N && arc / count < L.min) count -= N;
+      if (arc / count >= L.min) break;
+      r *= 1.08;                           // many projects: make the ring bigger
+    }
+    ringR = r; spread = need(r); step = (2 * Math.PI - 2 * spread) / count;
+    return count;
+  }
+  function resize() {
+    const w = innerWidth, h = innerHeight, m = w / h < 0.85 || w < 760;
+    renderer.setSize(w, h, false); composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(w, h); camera.aspect = w / h;
+    bloom.strength = m ? BLOOM_PHONE : BLOOM_STRENGTH;
+    if (m !== mobile) {
+      mobile = m; c = m ? LAYOUTS.tall : LAYOUTS.wide;
+      A.set(...c.spin); C.set(...c.centre); dirX = c.along[0]; dirY = c.along[1];
+      buildSlots(ring(c));
+    }
+    camera.position.set(...c.cam); camera.fov = c.fov; camera.lookAt(...c.look); camera.updateProjectionMatrix();
+  }
+
+  function place(p, s) {
+    const f = Math.exp(-p * p * 2.2);                       // 1 for the card at the centre
+    const th = p * step + spread * Math.tanh(p * 1.6);      // angle on the circle, with room around the centre card
+    q.setFromAxisAngle(A, th);
+    n.copy(u).applyQuaternion(q);
+    // Mirrored lean: left and right fan towards the centre. Towards the back the cards
+    // turn fully sideways, where flipping sides is invisible.
+    const a = Math.abs(th), back = Math.min(1, Math.max(0, (a - Math.PI * 0.45) / (Math.PI * 0.55)));
+    const lean = -Math.sign(th) * (c.lean + (Math.PI / 2 - c.lean) * back * back * (3 - 2 * back)) * Math.tanh(2 * a);
+    ql.setFromAxisAngle(A, lean * (1 - f));                 // straightened at the centre
+    s.g.position.copy(C).addScaledVector(n, ringR + STEP_OUT * f).addScaledVector(A, HOVER_LIFT * s.hover);
+    s.g.quaternion.copy(q).multiply(ql);
+    s.g.scale.setScalar(1 + FOCUS_GROW * f + HOVER_GROW * s.hover);
+    const front = 0.5 + 0.5 * Math.cos(th);                 // 1 at the front of the ring, 0 at the back
+    s.light = Math.min(IMAGE_MAX, 0.22 + 0.5 * front + 0.4 * f) + 0.4 * s.hover;   // below the bloom threshold unless hovered
+    s.front = Math.max(front, f);
+  }
+
+  /* ---------- clicking a card ----------
+     The card pops (the hover growth, which is tested not to touch its neighbours,
+     plus a flash of light), then the project opens in front. */
+  const ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  let pop = null;                                           // { slot, t }
+  function slotFor(i) {                                     // nearest card on the ring showing project i
+    let best = -1, bp = 1e9;
+    for (let j = 0; j < S; j++) if (j % N === i) {
+      let p = ((j - off) % S + S) % S; if (p >= S / 2) p -= S;
+      if (Math.abs(p) < bp) { bp = Math.abs(p); best = j; }
+    }
+    return best;
+  }
+  function popSlot(slot) { if (!pop && !sheetOpen) { pop = { slot, t: 0 }; tgt = off; } }
+  popCard = i => popSlot(slotFor(((i % N) + N) % N));
+
+  addEventListener('resize', resize); resize();
+
+  /* ---------- the vortex ----------
+     A dark, elegant vortex lit by a few glowing lights of different sizes that drift slowly down
+     through an hourglass of dark glassy fluid. Everything takes its light from them: the fluid
+     only catches it on its edges, and the beads are dark glass with iridescent rims and sharp glints,
+     glowing at the edge when the light is behind them, fading into the dark further away.
+     Beads nearer or further than the ring soften into blurred discs, like a camera lens.
+     On phones, where the ring stands upright, it runs along the ring's axis. */
+  const VLEN = 3.9, NECK = 0.5, FLARE = 0.1, LIGHT_AT = 1.25;     // the vortex's neck sits this far above the ring's centre
+  const vortex = new THREE.Group(); vortex.renderOrder = 10; scene.add(vortex);   // drawn between the back and front cards
+  const pal = VORTEX_COLORS.map(h => new THREE.Color(h)), accent = new THREE.Color(VORTEX_ACCENT);
+  const radiusAt = y => NECK + FLARE * (y < 0 ? 0.75 : 1) * Math.pow(Math.abs(y), 1.7);
+  const swayX = (y, t) => 0.2 * Math.min(1, Math.abs(y) / 2.5) * Math.sin(0.8 * y + 0.55 * t);
+  const swayZ = (y, t) => 0.14 * Math.min(1, Math.abs(y) / 2.5) * Math.sin(0.6 * y - 0.45 * t + 1.3);
+  const NOISE = `
+    float h3(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+    float n3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
+      return mix(mix(mix(h3(i), h3(i + vec3(1,0,0)), f.x), mix(h3(i + vec3(0,1,0)), h3(i + vec3(1,1,0)), f.x), f.y),
+                 mix(mix(h3(i + vec3(0,0,1)), h3(i + vec3(1,0,1)), f.x), mix(h3(i + vec3(0,1,1)), h3(i + vec3(1,1,1)), f.x), f.y), f.z); }
+    float fbm(vec3 p){ float v = 0.0, a = 0.5; for (int i = 0; i < ${LITE ? 3 : 4}; i++) { v += a * n3(p); p = p * 2.02 + 5.3; a *= 0.5; } return v; }
+    vec3 iris(float t){ return 0.5 + 0.5 * cos(6.2831853 * (t + vec3(0.0, 0.33, 0.67))); }   // thin-film rainbow`;
+  const shells = [];
+  const NLT = VORTEX_LIGHTS.length;                              // several lights of different sizes drift down the vortex
+  const lightsL = Array.from({ length: NLT }, () => new THREE.Vector3()), lightsV = Array.from({ length: NLT }, () => new THREE.Vector3());
+  const lStr = new Float32Array(NLT), lSize = Float32Array.from(VORTEX_LIGHTS);
+  const halos = [], cores = [];
+  let beads = null, beadPos = null;
+  const bd = [];
+  if (VORTEX) {
+    // --- the lights: each a bright core and a wide soft haze, as camera-facing glows ---
+    const glow = (size, inner, outer, power) => {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({
+        uniforms: { ci: { value: inner }, co: { value: outer }, pw: { value: power }, amp: { value: 1 } },
+        vertexShader: `varying vec2 vUv; void main(){ vUv = uv; vec4 c = modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0);
+          c.xy += position.xy * ${'${size}'}; gl_Position = projectionMatrix * c; }`.replace('${size}', size.toFixed(2)),
+        fragmentShader: `varying vec2 vUv; uniform vec3 ci; uniform vec3 co; uniform float pw; uniform float amp;
+          void main(){ float d = length(vUv - 0.5) * 2.0; if (d > 1.0) discard;
+            float g = pow(1.0 - d, pw); gl_FragColor = vec4(mix(co, ci, g * g) * g * amp, 1.0); }`,
+        transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
+      m.frustumCulled = false; vortex.add(m); return m;
+    };
+    VORTEX_LIGHTS.forEach(sz => {
+      const h = glow(9 * Math.sqrt(sz), new THREE.Color(0.35, 0.5, 0.9).multiplyScalar(0.55 * sz), pal[0].clone().multiplyScalar(0.5 * sz), 2.6);
+      const c = glow(0.9 * Math.sqrt(sz), new THREE.Color(3.2, 3.3, 3.6), new THREE.Color(0.5, 0.7, 1.4), 3.0);
+      h.renderOrder = 2; c.renderOrder = 9; halos.push(h); cores.push(c);
+    });
+
+    // --- the fluid: dark glassy layers that only catch the light on their edges ---
+    const H = 160, R = 96, pos = new Float32Array((H + 1) * (R + 1) * 3), uv = new Float32Array((H + 1) * (R + 1) * 2), idx = [];
+    for (let i = 0; i <= H; i++) for (let j = 0; j <= R; j++) { const k = i * (R + 1) + j; uv[k * 2] = j / R; uv[k * 2 + 1] = i / H;
+      if (i < H && j < R) { const a = k, b = k + R + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); } }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); geo.setIndex(idx);
+    (LITE ? [[1.0, 0.0, 1.3]] : [[1.0, 0.0, 1.0], [0.72, 2.1, 0.7], [1.3, 4.3, 0.5]]).forEach(([scale, seed, strength], li) => {
+      const mat = new THREE.ShaderMaterial({
+        uniforms: { time: { value: 0 }, c0: { value: pal[0] }, c1: { value: pal[1] }, c2: { value: pal[2] },
+                    glow: { value: VORTEX_GLOW * strength }, seed: { value: seed }, scale: { value: scale }, lightsL: { value: lightsL }, lStr: { value: lStr }, lSize: { value: lSize } },
+        vertexShader: NOISE + `
+          uniform float time; uniform float seed; uniform float scale;
+          varying vec2 vUv; varying float vR; varying vec3 vN; varying vec3 vV; varying float vY; varying vec3 vP;
+          void main(){
+            float y = mix(${VLEN.toFixed(2)}, -${VLEN.toFixed(2)}, uv.y), a = uv.x * 6.2831853;
+            float r = (${NECK.toFixed(2)} + ${FLARE.toFixed(2)} * (y < 0.0 ? 0.75 : 1.0) * pow(abs(y), 1.7)) * scale;
+            r *= 1.0 + 0.09 * (n3(vec3(cos(a) * 1.3, sin(a) * 1.3, y * 0.9 - time * 0.35 + seed)) - 0.5);   // the surface breathes
+            float k = min(1.0, abs(y) / 2.5);
+            vec3 p = vec3(cos(a) * r + 0.2 * k * sin(0.8 * y + 0.55 * time), y, sin(a) * r + 0.14 * k * sin(0.6 * y - 0.45 * time + 1.3));
+            vec4 mv = modelViewMatrix * vec4(p, 1.0);
+            vN = normalize(normalMatrix * vec3(cos(a), -0.25 * sign(y), sin(a))); vV = mv.xyz;
+            vUv = uv; vR = r; vY = y; vP = p;
+            gl_Position = projectionMatrix * mv;
+          }`,
+        fragmentShader: NOISE + `
+          uniform float time; uniform vec3 c0; uniform vec3 c1; uniform vec3 c2; uniform float glow; uniform float seed; uniform vec3 lightsL[${VORTEX_LIGHTS.length}]; uniform float lStr[${VORTEX_LIGHTS.length}]; uniform float lSize[${VORTEX_LIGHTS.length}];
+          varying vec2 vUv; varying float vR; varying vec3 vN; varying vec3 vV; varying float vY; varying vec3 vP;
+          void main(){
+            float a = vUv.x * 6.2831853, sw = a + time * 0.5 + vY * 0.9 + 0.35 / vR + seed;
+            vec3 q = vec3(cos(sw) * 1.4, sin(sw) * 1.4, vY * 0.7 + time * 0.45 + seed);
+            float w = fbm(q * 0.8 + vec3(0.0, 0.0, time * 0.1)), f = fbm(q + 2.2 * w);
+            float band = 0.5 + 0.5 * sin(sw * 3.0 + vY * 2.4 + f * 5.0 + time * 0.3);
+            band = smoothstep(0.1, 1.0, band); band *= band * (3.0 - 2.0 * band);
+            float fres = pow(1.0 - abs(dot(normalize(vN), normalize(-vV))), 3.0);
+            float lit = 0.0;                                                                 // each light falls off with distance
+            for (int i = 0; i < ${VORTEX_LIGHTS.length}; i++) { vec3 dl = vP - lightsL[i]; lit += lStr[i] / (1.0 + dot(dl, dl) * 0.45 / lSize[i]); }
+            vec3 col = mix(c0, c1, smoothstep(0.3, 0.8, f)) * 0.6;
+            col += iris(fres * 1.4 + f * 0.6 + vY * 0.08) * fres * 0.35;                    // iridescent sheen on the edges
+            col += c2 * pow(band, 5.0) * smoothstep(0.55, 0.85, f) * 1.2;                   // silky highlights
+            float ends = smoothstep(${VLEN.toFixed(2)}, ${(VLEN - 1.2).toFixed(2)}, abs(vY));
+            float alpha = (0.012 + 0.07 * band + 0.55 * fres) * lit * ends * glow;
+            gl_FragColor = vec4(col * alpha, 1.0);
+          }`,
+        transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false });
+      const m = new THREE.Mesh(geo, mat); m.frustumCulled = false; m.renderOrder = 3 + li; vortex.add(m); shells.push(m);
+    });
+
+    // --- the beads: dark glass, drawn as lit spheres on camera-facing quads so they can blur like a lens ---
+    if (VORTEX_BEADS > 0) {
+      const n = Math.round(VORTEX_BEADS * (LITE ? 0.35 : 1));
+      const g = new THREE.InstancedBufferGeometry(); g.instanceCount = n;
+      g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3));
+      g.setIndex([0, 1, 2, 0, 2, 3]);
+      beadPos = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage);
+      const sizes = new Float32Array(n), tint = new Float32Array(n * 3), film = new Float32Array(n);
+      const c = new THREE.Color();
+      for (let i = 0; i < n; i++) {
+        const out = Math.random() < 0.2;                       // a few drift further out, around the vortex
+        const sz = 0.025 + 0.085 * Math.pow(Math.random(), 2.0);
+        if (Math.random() < 0.03) c.copy(accent); else c.copy(pal[1]).lerp(pal[2], Math.random() * 0.5);
+        sizes[i] = sz; tint.set([c.r, c.g, c.b], i * 3); film[i] = Math.random();
+        bd.push({ t0: Math.random(), sp: 0.5 + Math.random() * 0.8, a: Math.random() * 6.283,
+                  rf: out ? 1.4 + Math.random() * 1.6 : 0.5 + Math.pow(Math.random(), 0.7) * 0.75, wob: Math.random() * 6.283 });
+      }
+      g.setAttribute('iPos', beadPos); g.setAttribute('iSize', new THREE.InstancedBufferAttribute(sizes, 1));
+      g.setAttribute('iTint', new THREE.InstancedBufferAttribute(tint, 3)); g.setAttribute('iFilm', new THREE.InstancedBufferAttribute(film, 1));
+      const mat = new THREE.ShaderMaterial({
+        uniforms: { lightsL: { value: lightsL }, lightsV: { value: lightsV }, lStr: { value: lStr }, lSize: { value: lSize }, focus: { value: 10 }, base: { value: pal[0] }, time: { value: 0 } },
+        vertexShader: `
+          attribute vec3 iPos; attribute float iSize; attribute vec3 iTint; attribute float iFilm;
+          uniform float focus; uniform float time;
+          varying vec2 vQ; varying vec3 vC; varying vec3 vLocal; varying float vBlur; varying vec3 vTint; varying float vFilm;
+          void main(){
+            vec4 c = modelViewMatrix * vec4(iPos, 1.0);
+            float blur = clamp(abs(-c.z - focus) * 0.22 - 0.12, 0.0, 1.0);                // out of focus: grow soft
+            vLocal = iPos;
+            float s = iSize * (1.0 + blur * 1.6);
+            float w = 0.035 * sin(time * 2.3 + iFilm * 40.0), w2 = 0.025 * sin(time * 1.7 + iFilm * 23.0);   // a subtle wobble
+            vQ = position.xy * (1.0 + blur * 1.6); vBlur = blur; vTint = iTint; vFilm = iFilm; vC = c.xyz;
+            c.xy += position.xy * s * vec2(1.0 + w, 1.0 - w) + position.yx * s * w2; gl_Position = projectionMatrix * c;
+          }`,
+        fragmentShader: NOISE + `
+          uniform vec3 base; uniform float time; uniform vec3 lightsL[${VORTEX_LIGHTS.length}]; uniform vec3 lightsV[${VORTEX_LIGHTS.length}]; uniform float lStr[${VORTEX_LIGHTS.length}]; uniform float lSize[${VORTEX_LIGHTS.length}];
+          varying vec2 vQ; varying vec3 vC; varying vec3 vLocal; varying float vBlur; varying vec3 vTint; varying float vFilm;
+          void main(){
+            float r = length(vQ);
+            float a = 1.0 - smoothstep(1.0 - 0.03 - vBlur * 1.3, 1.0 + vBlur * 0.6, r);   // sharp in focus, a soft disc out of it
+            if (a <= 0.003) discard;
+            vec2 q = vQ / max(1.0, r);
+            vec3 N = vec3(q, sqrt(max(0.0, 1.0 - dot(q, q))));                             // the bubble's surface
+            vec3 V = vec3(0.0, 0.0, 1.0), Rf = reflect(-V, N);
+            float fres = pow(1.0 - N.z, 2.0);
+            float rim = smoothstep(0.82, 1.0, length(q));                                   // the thin film seen edge-on
+            // soap-film colours swirling slowly over the surface
+            float th = fbm(vec3(N.xy * 1.8 + vFilm * 9.0, time * 0.25 + vFilm * 4.0));
+            vec3 cool = mix(vec3(0.16, 0.28, 0.95), vec3(0.25, 0.75, 0.85), smoothstep(0.35, 0.7, th));   // deep blue to teal
+            cool = mix(cool, vec3(0.5, 0.3, 0.95), smoothstep(0.5, 1.0, fres) * 0.6);                    // violet towards the edge
+            vec3 film = mix(cool, iris(th * 1.6 + fres * 1.1), 0.1);                                    // only a trace of rainbow
+            vec3 col = base * 0.03 + film * rim * 0.02;                                     // dark body, barely an edge in the dark
+            float alpha = 0.52 + 0.25 * fres + 0.2 * rim;                                   // dark smoky glass, mostly a silhouette
+            for (int i = 0; i < ${VORTEX_LIGHTS.length}; i++) {                                     // light from each of the lights
+              vec3 L = normalize(lightsV[i] - vC); float d = length(vLocal - lightsL[i]);
+              float lit = lStr[i] / (1.0 + d * d * 0.55 / lSize[i]), ndl = dot(N, L);
+              col += vTint * max(ndl, 0.0) * 0.22 * lit;                                   // the lit side
+              col += film * (0.02 + 0.55 * fres) * (0.3 + 0.7 * max(ndl, 0.0)) * lit;    // a cool sheen where the light catches it
+              col += film * rim * 0.7 * max(ndl + 0.3, 0.0) * lit;                         // the edge glows only on the lit side
+              col += vTint * rim * smoothstep(0.0, 0.8, -L.z) * 1.1 * lit;                 // brighter edge when lit from behind
+              float hi = pow(max(dot(Rf, L), 0.0), 80.0);                                  // a crisp highlight
+              float hi2 = pow(max(dot(Rf, normalize(vec3(-L.xy, L.z))), 0.0), 25.0) * 0.35; // its faint twin on the inside
+              col += vec3(1.0, 0.98, 0.96) * (hi * 3.2 + hi2 * 0.6) * lit;
+              alpha += (hi * 0.6 + hi2 * 0.3) * lit;
+            }
+            col = mix(col, vec3(dot(col, vec3(0.33))) * 0.6 + col * 0.4, vBlur * 0.5);     // blurred ones lose detail
+            float k = a * (1.0 - vBlur * 0.45);
+            gl_FragColor = vec4(col * k, clamp(alpha, 0.0, 1.0) * k);                       // light it gives off, and how much it veils what's behind
+          }`,
+        transparent: true, depthWrite: false, toneMapped: false,
+        blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor });
+      beads = new THREE.Mesh(g, mat); beads.frustumCulled = false; beads.renderOrder = 8; vortex.add(beads);
+    }
+  }
+  const YUP = V(0, 1, 0), camLocal = V(0, 0, 0);
+  // scrolling the panels stirs the vortex: the faster the ring turns, the faster the bubbles swirl (in the direction
+  // you scroll) and fall, and the fluid swirls along; when you stop it eases back to its calm drift
+  let prevOff = null, rush = 0, rushDir = 1, flowT = 0;
+  function vortexFrame(time, dt) {
+    if (!VORTEX) return;
+    if (prevOff === null) prevOff = off;
+    if (dt > 0) {
+      const vel = (off - prevOff) / dt, extra = Math.max(0, Math.abs(vel) - AUTO_SPEED * 1.15);
+      const want = Math.min(VORTEX_REACT_MAX, extra * VORTEX_REACT);
+      rush += (want - rush) * (1 - Math.exp(-dt * (want > rush ? 6 : 1.4)));   // quick to stir, slow to settle
+      if (extra > 0.05) rushDir += (Math.sign(vel) - rushDir) * (1 - Math.exp(-dt * 5));
+    }
+    prevOff = off; flowT += dt * (1 + rush);
+    const lift = mobile ? 0 : LIGHT_AT;                          // the neck and the light sit just above the ring
+    vortex.quaternion.setFromUnitVectors(YUP, A); vortex.position.copy(C).addScaledVector(A, lift);
+    for (const s of shells) s.material.uniforms.time.value = flowT;
+    // the lights drift slowly down the vortex, spiralling with the beads, evenly spaced, and start again at the top
+    // once they have left the screen, so there is always one near the top, one in the middle and one near the bottom
+    const top = mobile ? 2.6 : 3.0, bottom = mobile ? -2.6 : -5.4;
+    vortex.updateMatrixWorld(); camera.updateMatrixWorld();
+    for (let i = 0; i < NLT; i++) {
+      const lt = (time * VORTEX_SPEED / VORTEX_LIGHT_LOOP + i / NLT) % 1, ly = top + (bottom - top) * lt;
+      const la = time * VORTEX_SPEED * (0.7 - 0.12 * i) + i * 2.1, lr = radiusAt(Math.max(-VLEN, ly)) * (0.38 + 0.15 * i);
+      lightsL[i].set(Math.cos(la) * lr + swayX(ly, flowT), ly, Math.sin(la) * lr + swayZ(ly, flowT));
+      const amp = Math.max(0, Math.min(1, lt / 0.06, (1 - lt) / 0.08));   // eases in and out at the loop's ends, out of sight
+      lStr[i] = amp * lSize[i];
+      lightsV[i].copy(lightsL[i]).applyMatrix4(vortex.matrixWorld).applyMatrix4(camera.matrixWorldInverse);
+      halos[i].position.copy(lightsL[i]); cores[i].position.copy(lightsL[i]);
+      halos[i].material.uniforms.amp.value = amp; cores[i].material.uniforms.amp.value = amp;
+      vLightsW[i].copy(lightsL[i]).applyMatrix4(vortex.matrixWorld); vLightsStr[i] = lStr[i];
+      vPoint[i].position.copy(vLightsW[i]); vPoint[i].intensity = lStr[i] * PANEL_LIGHT;   // the vortex lights the panels' frames
+    }
+    if (!beads) return;
+    beads.material.uniforms.focus.value = camera.position.distanceTo(C);   // the ring is in focus
+    beads.material.uniforms.time.value = time;
+    const arr = beadPos.array;
+    bd.forEach((b, i) => {
+      const t = (b.t0 + flowT * 0.03 * VORTEX_SPEED * b.sp) % 1, y = VLEN - 2 * VLEN * t;   // top to bottom
+      const r0 = radiusAt(y);
+      b.a += dt * VORTEX_SPEED * 0.5 * Math.min(4, (NECK * NECK) / (r0 * r0)) * (0.8 + 0.4 * b.sp) / Math.max(1, b.rf) * (1 + rush * 1.8 * rushDir);
+      const r = r0 * b.rf * (1 + 0.06 * Math.sin(time * 1.3 + b.wob));
+      const ends = Math.min(1, t / 0.1, (1 - t) / 0.1);
+      arr[i * 3] = Math.cos(b.a) * r + swayX(y, flowT); arr[i * 3 + 1] = ends > 0.02 ? y : 99; arr[i * 3 + 2] = Math.sin(b.a) * r + swayZ(y, flowT);
+    });
+    beadPos.needsUpdate = true;
+  }
+
+  /* ---------- the shark ----------
+     Now and then, at random, a shark glides through the scene: nearly black with a navy tint, almost a
+     silhouette, catching only a faint cool rim of light when it passes near the vortex's lights and fading
+     into the navy haze further away. Usually it cruises slowly through the far dark behind the ring;
+     once in a while it comes closer, beneath the ring and in front of the vortex. Its body sways from
+     head to tail as it swims. Built from simple shapes in code, so it costs almost nothing. */
+  const shark = new THREE.Group(); shark.visible = false; scene.add(shark);
+  // the smoke wall: two barely visible layers of dark smoke far behind the ring, a thin veil in front and a deeper
+  // backdrop behind, sliding at different speeds as the ring turns and the mouse moves (parallax). The shark swims
+  // between them with a faint light that softly lights up the backdrop, so it shows only as a silhouette
+  // the shark is never drawn directly: its shape is rendered into a small, blurry mask that the smoke uses
+  // to darken itself very slightly, like a creature formed out of the clouds
+  const sharkMaskRT = new THREE.WebGLRenderTarget(64, 32, { samples: 0 }), sharkMaskScene = new THREE.Scene(), sharkMaskK = { value: 0 }, fishMaskK = { value: 0 }, sharkScr = { value: new THREE.Vector2(1, 1) };
+  const sharkLight = V(0, 0, -20), sharkLightK = { value: 0 }, smokeShift = V(0, 0, 0), smokeMouse = { x: 0, y: 0, sx: 0, sy: 0 };
+  addEventListener('pointermove', e => { smokeMouse.x = e.clientX / innerWidth - 0.5; smokeMouse.y = e.clientY / innerHeight - 0.5; });
+  const smokeLayers = [];
+  if (SMOKE_WALL > 0) {
+    const frag = `uniform float time; uniform vec2 shift; uniform float k; uniform float veil; uniform vec3 sl; uniform float ss; uniform sampler2D mask; uniform vec2 scr; uniform float mk; uniform float fk; varying vec3 vW;
+      float h(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+      float n(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(mix(h(i), h(i + vec3(1,0,0)), f.x), mix(h(i + vec3(0,1,0)), h(i + vec3(1,1,0)), f.x), f.y),
+                   mix(mix(h(i + vec3(0,0,1)), h(i + vec3(1,0,1)), f.x), mix(h(i + vec3(0,1,1)), h(i + vec3(1,1,1)), f.x), f.y), f.z); }
+      float fb(vec3 p){ float v = 0.0, a = 0.5; for (int i = 0; i < ${LITE ? 3 : 4}; i++) { v += a * n(p); p = p * 2.03 + 3.7; a *= 0.5; } return v; }
+      void main(){
+        vec2 p = vW.xy * 0.16 + shift;
+        vec3 q = vec3(p, time * 0.025 + veil * 5.0);
+        float w = fb(q + vec3(time * 0.012, 0.0, 0.0)), f = fb(q * 1.4 + 1.6 * w);          // slow, billowing smoke
+        float dens = smoothstep(0.3, 0.8, f);
+        vec3 dl = vW - sl; float lit = ss / (1.0 + dot(dl.xy, dl.xy) * 0.13 + dl.z * dl.z * 0.05);
+        float m = 0.0;
+        float mf = 0.0, fsh = 1.0;
+        if (mk > 0.0 || fk > 0.0) {                                                        // shapes in the smoke, blurred and eaten by it
+          vec2 su = gl_FragCoord.xy / scr + (vec2(w, f) - 0.5) * 0.035, px = 1.0 / vec2(textureSize(mask, 0));
+          float tot = 0.0; vec2 acc = vec2(0.0);
+          for (int i = -3; i <= 3; i++) for (int j = -3; j <= 3; j++) {                    // a soft, smooth blur
+            float g = exp(-float(i * i + j * j) * 0.22);
+            acc += texture2D(mask, su + vec2(float(i), float(j)) * px * 1.6).rg * g; tot += g;
+          }
+          acc /= tot;
+          m = smoothstep(0.08, 0.85, acc.r + (f - 0.5) * 0.45) * mk;                       // the shark
+          lit *= 1.0 - 0.85 * m;                                                           // the light can't pass where it is
+          vec2 sf = gl_FragCoord.xy / scr + (vec2(w, f) - 0.5) * 0.006;                    // the fish: only lightly warped and blurred
+          float g0 = texture2D(mask, sf).g * 0.4 + (texture2D(mask, sf + vec2(px.x, 0.0)).g + texture2D(mask, sf - vec2(px.x, 0.0)).g
+                   + texture2D(mask, sf + vec2(0.0, px.y)).g + texture2D(mask, sf - vec2(0.0, px.y)).g) * 0.15;
+          mf = smoothstep(0.05, 0.75, g0 * 1.3 + acc.g * 0.3 + (f - 0.5) * 0.3) * fk;     // ghostly shapes in the haze
+          vec2 gb = texture2D(mask, sf).gb;                                                 // each fish has its own shade, some much darker
+          fsh = gb.x > 0.002 ? 0.3 + 0.7 * smoothstep(0.1, 0.9, gb.y / gb.x) : 1.0;
+        }
+        vec3 col = vec3(0.0032, 0.0038, 0.0055) * (0.75 + 0.5 * f) + vec3(0.2, 0.3, 0.6) * lit * (0.15 + dens);   // all but the colour of the dark around it   // dark, glowing where the light is
+        float a = veil > 0.5 ? (0.25 + 0.6 * dens) * k : (0.5 + 0.5 * dens) * k;           // a veil dense enough to hide what's behind it
+        col *= 1.0 - 0.35 * m;
+        col = mix(col, vec3(0.022, 0.029, 0.048) * (0.7 + 0.6 * f) * fsh, mf);                  // the fish: faint, lighter wisps in the veil
+        a = max(a, mf * 0.85);
+        gl_FragColor = vec4(col, a);
+      }`;
+    const vert = `varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`;
+    for (const [z, veil, par] of (LITE ? [[-18, 0, 0.3], [-10, 1, 0.8]] : [[-18, 0, 0.3], [-10, 1, 0.8]])) {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(90, 45), new THREE.ShaderMaterial({
+        uniforms: { time: softTime, shift: { value: new THREE.Vector2() }, k: { value: SMOKE_WALL }, veil: { value: veil }, sl: { value: sharkLight }, ss: sharkLightK,
+                    mask: { value: sharkMaskRT.texture }, scr: sharkScr, mk: veil ? { value: 0 } : sharkMaskK, fk: veil ? fishMaskK : { value: 0 } },
+        vertexShader: vert, fragmentShader: frag, transparent: true, depthWrite: false, toneMapped: false }));
+      m.position.set(0, 1, z); m.frustumCulled = false; m.renderOrder = -1; m.userData.par = par; scene.add(m); smokeLayers.push(m);
+    }
+    if (LIGHT_RAYS > 0) {                                        // light shining down from above, through a rippling water surface
+      const rays = new THREE.Mesh(new THREE.PlaneGeometry(120, 60), new THREE.ShaderMaterial({
+        uniforms: { time: softTime, shift: { value: new THREE.Vector2() }, k: { value: LIGHT_RAYS }, scr: sharkScr },
+        vertexShader: vert, transparent: true, depthWrite: false, toneMapped: false, blending: THREE.AdditiveBlending,
+        fragmentShader: `uniform float time; uniform vec2 shift; uniform float k; uniform vec2 scr; varying vec3 vW;
+          float h(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+          float n(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
+            return mix(mix(mix(h(i), h(i + vec3(1,0,0)), f.x), mix(h(i + vec3(0,1,0)), h(i + vec3(1,1,0)), f.x), f.y),
+                       mix(mix(h(i + vec3(0,0,1)), h(i + vec3(1,0,1)), f.x), mix(h(i + vec3(0,1,1)), h(i + vec3(1,1,1)), f.x), f.y), f.z); }
+          void main(){
+            vec2 s = gl_FragCoord.xy / scr;
+            vec2 p = vec2((s.x - 0.5) * scr.x / scr.y, s.y);                  // screen position, y from 0 (bottom) to 1 (top)
+            float d = 1.7 - p.y;                                                 // the light source sits above the screen,
+            float x = (p.x - 0.25) / d + shift.x * 0.25, t = time;              // so the rays fan out slightly as they come down
+            // the water surface above focuses the light into bright, shifting bands: caustics, cast downwards as rays
+            float r = pow(0.5 + 0.5 * sin(x * 7.0 + t * 0.30 + 2.2 * sin(x * 2.1 - t * 0.17)), 7.0)
+                    + pow(0.5 + 0.5 * sin(x * 12.0 - t * 0.23 + 1.8 * sin(x * 3.3 + t * 0.13)), 10.0) * 0.8
+                    + pow(0.5 + 0.5 * sin(x * 21.0 + t * 0.45 + 1.4 * sin(x * 4.7 - t * 0.29)), 14.0) * 0.6;
+            float shimmer = n(vec3(x * 5.0, p.y * 1.6 - t * 0.12, t * 0.25));   // flickers and drifts along each ray
+            r *= 0.35 + 1.1 * shimmer * shimmer;
+            float haze = 0.6 + 0.8 * n(vec3(p * vec2(1.4, 2.5) + vec2(t * 0.02, -t * 0.04), t * 0.05));   // lit through the murky water
+            float fade = smoothstep(0.12, 1.0, p.y); fade *= fade;             // strongest at the top, gone before the bottom
+            gl_FragColor = vec4(vec3(0.30, 0.48, 0.72) * r * haze * fade * k * 0.028, 1.0);
+          }` }));
+      rays.position.set(0, 1, -9); rays.frustumCulled = false; rays.renderOrder = -1; rays.userData.par = 0.6; scene.add(rays); smokeLayers.push(rays);
+    }
+  }
+  function smokeFrame(dt) {
+    smokeMouse.sx += (smokeMouse.x - smokeMouse.sx) * (1 - Math.exp(-dt * 2)); smokeMouse.sy += (smokeMouse.y - smokeMouse.sy) * (1 - Math.exp(-dt * 2));
+    for (const m of smokeLayers) {
+      const k = m.userData.par;                                   // nearer layers slide more: parallax
+      m.material.uniforms.shift.value.set(off * 0.12 * k + smokeMouse.sx * 0.5 * k, -smokeMouse.sy * 0.3 * k);
+    }
+  }
+  if (SHARK) {
+    const L = 2.6, parts = [];
+    // the body: a smooth, slightly flattened spindle with a rounded pointed snout, full in the middle, slim at the tail
+    const rings = 110, seg = 44, pos = [], idx = [];
+    const prof = t => 0.6 * Math.pow(t, 0.42) * Math.pow(1 - t, 1.05) + 0.018 * t + 0.003;   // one smooth curve, snout to tail (t: 0..1)
+    for (let i = 0; i <= rings; i++) {
+      const t = i / rings, x = L / 2 - t * L, r = prof(t), drop = -0.04 * Math.sin(t * Math.PI);   // snout slightly lowered
+      const hump = 1 + 0.08 * Math.exp(-Math.pow((t - 0.32) / 0.12, 2));                          // a gentle rise of the back
+      for (let j = 0; j < seg; j++) {
+        const a = (j / seg) * Math.PI * 2, cy = Math.cos(a), sz = Math.sin(a);
+        pos.push(x, drop + cy * r * (cy < 0 ? 0.82 : 1.04 * hump), sz * r * 0.8);   // flatter belly, a little taller back
+      }
+    }
+    for (let i = 0; i < rings; i++) for (let j = 0; j < seg; j++) {
+      const a = i * seg + j, b = i * seg + (j + 1) % seg, c2 = (i + 1) * seg + j, d = (i + 1) * seg + (j + 1) % seg;
+      idx.push(a, c2, b, b, c2, d);
+    }
+    const body = new THREE.BufferGeometry(); body.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); body.setIndex(idx);
+    body.computeVertexNormals(); parts.push(body);
+    // fins: sculpted blades, thick at the root and thinning to a knife edge, with a curved leading edge
+    // and a concave, swept-back trailing edge; built flat (span along +y) then placed on the body
+    const bez = (a, c, b, s, out) => { const m = 1 - s; out[0] = m * m * a[0] + 2 * m * s * c[0] + s * s * b[0]; out[1] = m * m * a[1] + 2 * m * s * c[1] + s * s * b[1]; return out; };
+    const blade = (chord, tip, cLead, cTrail, thick, place) => {
+      const NS = 18, NU = 14, P = [], I = [], pl = [0, 0], pt = [0, 0];
+      for (const side of [1, -1]) {
+        for (let i = 0; i <= NS; i++) {
+          const sp = i / NS; bez([0, 0], cLead, tip, sp, pl); bez([-chord, 0], cTrail, tip, sp, pt);
+          for (let j = 0; j <= NU; j++) {
+            const u = j / NU, x = pl[0] + (pt[0] - pl[0]) * u, y = pl[1] + (pt[1] - pl[1]) * u;
+            const th = thick * Math.pow(1 - sp, 0.8) * Math.pow(Math.sin(Math.PI * Math.min(1, u * 1.15)), 0.7) + 0.002;  // fuller towards the front
+            P.push(x, y - (sp === 0 ? 0.03 : 0), side * th / 2);
+          }
+        }
+      }
+      const off = (NS + 1) * (NU + 1);
+      for (let k = 0; k < 2; k++) for (let i = 0; i < NS; i++) for (let j = 0; j < NU; j++) {
+        const a = k * off + i * (NU + 1) + j, b = a + 1, c2 = a + NU + 1, d = c2 + 1;
+        if (k === 0) I.push(a, b, c2, b, d, c2); else I.push(a, c2, b, b, c2, d);
+      }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I);
+      place(g); g.computeVertexNormals(); parts.push(g);
+    };
+    blade(0.55, [-0.36, 0.44], [-0.06, 0.3], [-0.44, 0.14], 0.07, g => g.translate(L * 0.13, 0.2, 0));                       // dorsal
+    blade(0.17, [-0.13, 0.13], [-0.02, 0.09], [-0.15, 0.05], 0.03, g => g.translate(-L * 0.27, 0.05, 0));                    // second dorsal
+    blade(0.15, [-0.12, 0.11], [-0.02, 0.07], [-0.13, 0.04], 0.03, g => { g.rotateX(Math.PI); g.translate(-L * 0.26, -0.04, 0); });   // anal fin
+    for (const side of [-1, 1]) blade(0.42, [-0.55, 0.52], [-0.12, 0.36], [-0.45, 0.2], 0.06,
+      g => { g.rotateX(Math.PI + side * 0.75); g.translate(L * 0.19, -0.1, side * 0.1); });                                 // pectorals, angled down
+    blade(0.22, [-0.4, 0.56], [-0.08, 0.34], [-0.2, 0.2], 0.045, g => g.translate(-L / 2 + 0.13, 0.0, 0));                   // tail, upper lobe
+    blade(0.18, [-0.26, 0.34], [-0.06, 0.2], [-0.14, 0.12], 0.04, g => { g.rotateX(Math.PI); g.translate(-L / 2 + 0.12, 0.01, 0); });   // tail, lower lobe
+    const geo = mergeGeometries(parts.map(g => { for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k); return g; }));
+    const mat = new THREE.ShaderMaterial({
+      uniforms: { time: { value: 0 }, swim: { value: 0 }, lw: { value: vLightsW }, ls: { value: vLightsStr }, sl: { value: V(0, 0, 0) }, ss: { value: 0 },
+                  fogC: { value: new THREE.Color(0x07090f) }, fogN: { value: 10 }, fogF: { value: 24 } },
+      vertexShader: `uniform float time; uniform float swim; varying vec3 vW; varying vec3 vN; varying float vT;
+        void main(){
+          vec3 p = position; float t = clamp((${(L / 2).toFixed(2)} - p.x) / ${L.toFixed(2)}, 0.0, 1.0); vT = t;
+          float wave = sin(swim - t * 4.2);                                            // the swimming sway, growing towards the tail
+          float amp = 0.03 + 0.26 * t * t;
+          p.z += wave * amp;
+          vec3 n = normal; n.x -= cos(swim - t * 4.2) * amp * 0.9;
+          vec4 w = modelMatrix * vec4(p, 1.0); vW = w.xyz; vN = normalize(mat3(modelMatrix) * n);
+          gl_Position = projectionMatrix * viewMatrix * w;
+        }`,
+      fragmentShader: `uniform vec3 lw[${Math.max(1, VORTEX_LIGHTS.length)}]; uniform float ls[${Math.max(1, VORTEX_LIGHTS.length)}];
+        uniform vec3 fogC; uniform float fogN; uniform float fogF; uniform vec3 sl; uniform float ss; varying vec3 vW; varying vec3 vN; varying float vT;
+        void main(){
+          vec3 N = normalize(vN), V = normalize(cameraPosition - vW); if (dot(N, V) < 0.0) N = -N;
+          float rim = pow(1.0 - max(dot(N, V), 0.0), 3.0);
+          vec3 col = vec3(0.002, 0.003, 0.006) + vec3(0.008, 0.01, 0.016) * max(N.y, 0.0);  // darker than the dark around it: a silhouette
+          col += vec3(0.05, 0.07, 0.12) * rim * 0.03;                                       // the faintest outline in the dark
+          vec3 Ls = sl - vW; float ds = dot(Ls, Ls); Ls *= inversesqrt(ds);
+          col += vec3(0.35, 0.5, 0.9) * ss / (1.0 + ds * 0.06) * (rim * 0.9 + max(dot(N, Ls), 0.0) * 0.05);   // a whisper of rim light from its own glow
+          for (int i = 0; i < ${Math.max(1, VORTEX_LIGHTS.length)}; i++) {
+            vec3 Lv = lw[i] - vW; float d2 = dot(Lv, Lv); vec3 L = Lv * inversesqrt(d2);
+            float lit = 0.0 * ls[i];
+            col += vec3(0.45, 0.6, 1.0) * lit * (rim * 1.1 + max(dot(N, L), 0.0) * 0.12);   // a cool rim of light near the lights
+            col += vec3(0.8, 0.9, 1.0) * pow(max(dot(reflect(-L, N), V), 0.0), 40.0) * lit * 0.6;   // a wet glint on its skin
+          }
+          float f = 0.92 * smoothstep(fogN, fogF, length(cameraPosition - vW));
+          gl_FragColor = vec4(mix(col, fogC, f), 1.0);                                      // fading into the navy haze
+        }`,
+      side: THREE.DoubleSide, toneMapped: false });
+    const mesh = new THREE.Mesh(geo, mat); mesh.frustumCulled = false; shark.add(mesh); shark.userData.mat = mat;
+    const maskMesh = new THREE.Mesh(geo, new THREE.ShaderMaterial({ uniforms: { time: mat.uniforms.time, swim: mat.uniforms.swim },
+      vertexShader: mat.vertexShader, fragmentShader: 'void main(){ gl_FragColor = vec4(1.0, 0.0, 0.0, 1.0); }', side: THREE.DoubleSide,
+      blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false }));
+    maskMesh.matrixAutoUpdate = false; maskMesh.frustumCulled = false; sharkMaskScene.add(maskMesh); shark.userData.mask = maskMesh;
+  }
+  let sharkRun = null, sharkNext = performance.now() + (SHARK_FIRST[0] + Math.random() * (SHARK_FIRST[1] - SHARK_FIRST[0])) * 1000;
+  const sharkUp = V(0, 1, 0), sharkM = new THREE.Matrix4(), sharkFwd = V(0, 0, 0), sharkTmp = V(0, 0, 0);
+  function startShark() {
+    const dir = Math.random() < 0.5 ? 1 : -1, close = Math.random() < SHARK_CLOSE;
+    const spanX = mobile ? 7 : 13;
+    let pts;
+    if (close) {                                                  // a closer pass: beneath the ring, in front of the vortex
+      const y = C.y - (mobile ? 0.2 : 1.25) - Math.random() * 0.35, z = 1.0 + Math.random() * 1.4;
+      pts = [V(-spanX * dir, y + 0.6, z - 2), V(-3 * dir, y + 0.2, z + 0.3), V(2.5 * dir, y - 0.1, z), V(spanX * dir, y + 0.4, z - 2.5)];
+    } else {                                                      // the usual: slow, far through the dark behind the ring
+      const y = C.y + 0.8 + Math.random() * 1.8, z = -(13.5 + Math.random() * 2);
+      pts = [V(-spanX * 1.2 * dir, y - 0.6, z + 1.5), V(-4 * dir, y + 0.4, z), V(3 * dir, y - 0.3, z - 0.8), V(spanX * 1.2 * dir, y + 0.5, z + 1)];
+    }
+    const curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal');
+    const scale = close ? 0.8 + Math.random() * 0.2 : 1.7 + Math.random() * 0.4;
+    sharkRun = { curve, t: 0, dur: curve.getLength() / (SHARK_SPEED * (close ? 1.15 : 1)), scale, swim: Math.random() * 6 };
+    shark.visible = false;                                         // only its shape in the smoke is ever seen
+  }
+  function sharkFrame(dt, now) {
+    if (!SHARK) return;
+    if (!sharkRun) { if (now > sharkNext && !reduce) startShark(); else return; }
+    const r = sharkRun;
+    r.t += dt / r.dur * (1 + rush * 0.6);   // speeds up whenever you scroll, either way (like the fish)
+    if (r.t >= 1) { sharkRun = null; shark.visible = false; sharkLightK.value = 0; sharkMaskK.value = 0; sharkNext = now + (SHARK_EVERY[0] + Math.random() * (SHARK_EVERY[1] - SHARK_EVERY[0])) * 1000; return; }
+    const u = r.t;
+    r.curve.getPointAt(u, shark.position); r.curve.getTangentAt(u, sharkFwd);
+    r.curve.getTangentAt(Math.min(1, u + 0.02), sharkTmp);
+    // face along the path, with a gentle bank into the turns
+    sharkM.lookAt(V(0, 0, 0), sharkFwd, sharkUp); shark.quaternion.setFromRotationMatrix(sharkM);
+    shark.rotateY(Math.PI / 2);                                   // the model swims along +x
+    const turn = sharkFwd.x * sharkTmp.z - sharkFwd.z * sharkTmp.x;
+    shark.rotateX(THREE.MathUtils.clamp(turn * 18, -0.35, 0.35));
+    shark.scale.setScalar(r.scale);
+    r.swim += dt * 3.2 * (1 + rush * 0.5);   // tail beats faster too
+    shark.userData.mat.uniforms.swim.value = r.swim;
+    // its faint light travels just behind it and lights up the smoke backdrop, fading in and out with the pass
+    const env = THREE.MathUtils.smoothstep(u, 0, 0.18) * (1 - THREE.MathUtils.smoothstep(u, 0.82, 1)), t = now / 1000;
+    // the light has a mind of its own: it trails the shark with a lag and wanders, so the shark slides in and out of
+    // its glow, and its strength breathes slowly, with the odd soft flicker, like distant light in a storm
+    r.curve.getPointAt(Math.max(0, u - 0.12), sharkLight);
+    sharkLight.add(V(1.6 * Math.sin(t * 0.21) + 0.8 * Math.sin(t * 0.47 + 1.3), 0.5 + 0.7 * Math.sin(t * 0.33 + 2.1), -3.0));
+    const breathe = 0.5 + 0.5 * Math.sin(t * 0.9 + 0.7 * Math.sin(t * 0.37)) * Math.sin(t * 0.23 + 1.1);
+    if (r.flick && t > r.flick.end) r.flick = null;
+    if (!r.flick && Math.random() < dt * 0.25) r.flick = { start: t, end: t + 0.35 + Math.random() * 0.5 };   // now and then, a soft flicker
+    const fl = r.flick && t < r.flick.end ? Math.max(0, Math.sin((t - r.flick.start) / (r.flick.end - r.flick.start) * Math.PI * 3)) * 0.9 : 0;
+    sharkLightK.value = env * SHARK_GLOW * (0.15 + 0.85 * breathe + fl);
+    sharkMaskK.value = env;
+    shark.updateMatrixWorld(true); shark.userData.mask.matrix.copy(shark.children[0].matrixWorld);
+  }
+
+  /* ---------- schools of fish ----------
+     Small schools of dark fish swim in from out of view, spiral into the vortex and circle along its flow for
+     a while (faster at the narrow neck, and swept along when you scroll), then peel off and swim out again.
+     Like the shark they're near-black silhouettes, catching only a faint cool rim of light near the vortex's
+     lights. Each fish keeps its own place in the school, with a little wiggle of its own and a beating tail. */
+  const fishMesh = (() => {
+    if (!VORTEX || !FISH || FISH_SCHOOLS <= 0) return null;
+    const FL = 0.22, per = Math.max(1, FISH_PER_SCHOOL), n = FISH_SCHOOLS * per;
+    // each fish is a flat card with a soft, dark silhouette drawn on it; the card turns with its swimming direction
+    const geo = new THREE.PlaneGeometry(FL, FL * 0.5);
+    geo.setAttribute('iPhase', new THREE.InstancedBufferAttribute(Float32Array.from({ length: n }, () => Math.random() * 6.283), 1));
+    const mat = new THREE.ShaderMaterial({
+      uniforms: { time: softTime, lw: { value: vLightsW }, ls: { value: vLightsStr }, k: { value: FISH_ALPHA } },
+      vertexShader: `attribute float iPhase; varying vec2 vUv; varying vec3 vW; varying float vPh;
+        void main(){ vUv = uv; vPh = iPhase; vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.0); vW = w.xyz;
+          gl_Position = projectionMatrix * viewMatrix * w; }`,
+      fragmentShader: `uniform float time; uniform vec3 lw[${Math.max(1, VORTEX_LIGHTS.length)}]; uniform float ls[${Math.max(1, VORTEX_LIGHTS.length)}]; uniform float k;
+        varying vec2 vUv; varying vec3 vW; varying float vPh;
+        void main(){
+          vec2 p = (vUv - 0.5) * vec2(2.0, 1.0);                                          // x: -1 tail .. 1 snout
+          float t = clamp((1.0 - p.x) * 0.5, 0.0, 1.0);
+          p.y -= sin(time * 16.0 + vPh - t * 4.5) * 0.13 * t * t;                          // the quickly beating tail
+          float body = length(vec2((p.x - 0.16) / 0.76, p.y / (0.29 * (1.0 - 0.62 * t)))) - 1.0;   // a slim body, tapering to the tail
+          float tx = -(p.x + 0.62), hw = 0.045 + max(tx, 0.0) * 0.95, inner = (tx - 0.18) * 1.05;
+          float tail = max(max(-tx, tx - 0.34), max(abs(p.y) - hw, inner - abs(p.y)));    // a forked tail fin
+          float d = min(body, tail * 2.5);
+          float a = 1.0 - smoothstep(-0.1, 0.07, d);                                      // soft, blurred outline
+          if (a < 0.01) discard;
+          float lit = 0.0;
+          for (int i = 0; i < ${Math.max(1, VORTEX_LIGHTS.length)}; i++) { vec3 Lv = lw[i] - vW; lit += ls[i] / (1.0 + dot(Lv, Lv) * 0.6); }
+          float edge = smoothstep(-0.2, 0.0, d) * a;
+          vec3 col = vec3(0.022, 0.03, 0.05) + vec3(0.03, 0.045, 0.08) * (0.5 + 0.5 * p.y / 0.3)   // a dim, cool fish shape
+                   + vec3(0.3, 0.42, 0.8) * lit * (0.12 + edge * 0.5);                      // catching the vortex's light
+          float fade = 1.0 - 0.75 * smoothstep(9.0, 16.0, length(cameraPosition - vW));
+          gl_FragColor = vec4(col, a * k * fade);
+        }`,
+      transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
+    const m = new THREE.InstancedMesh(geo, mat, n); m.frustumCulled = false; m.renderOrder = 7; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    vortex.add(m); m.visible = false;                                  // never drawn directly: only as shapes in the smoke
+    const fm = new THREE.InstancedMesh(geo, mat.clone(), n); fm.instanceMatrix = m.instanceMatrix;
+    fm.material.uniforms = mat.uniforms;
+    fm.material.fragmentShader = mat.fragmentShader.replace('gl_FragColor = vec4(col, a * k * fade);', 'gl_FragColor = vec4(0.0, a * fade, a * fade * fract(vPh * 0.6180339), 1.0);');
+    fm.material.blending = THREE.AdditiveBlending; fm.material.depthTest = false; fm.material.transparent = true;
+    fm.material.needsUpdate = true; fm.matrixAutoUpdate = false; fm.frustumCulled = false; sharkMaskScene.add(fm); m.userData.mask = fm;
+    return m;
+  })();
+  const schools = [], fishM = new THREE.Object3D(), fishFwd = V(0, 0, 0), fishX = V(1, 0, 0), fishSide = V(0, 0, 0), fishUp = V(0, 1, 0), fishUpO = V(0, 0, 0), fishZ = V(0, 0, 0), fishB = new THREE.Matrix4();
+  if (fishMesh) for (let k = 0; k < FISH_SCHOOLS; k++) {
+    const per = Math.max(1, FISH_PER_SCHOOL);
+    schools.push({ wait: 6 + k * 14 + Math.random() * 12, life: -1, fish: Array.from({ length: per }, (_, i) => ({
+      d: (i / per) * 0.13 + Math.random() * 0.03,                 // how far behind the leader this fish follows
+      side: (Math.random() - 0.5) * 0.9, up: (Math.random() - 0.5) * 0.45,
+      ph: Math.random() * 6.283, sp: 0.8 + Math.random() * 0.6, s: 0.8 + Math.random() * 0.45 })) });
+  }
+  // the school's path: sweeps in from out of view, curves around the vortex with its flow, and swims off again
+  const schoolAt = (sc, u, out) => {
+    const e = u * u * (3 - 2 * u);
+    const r = sc.r + 4.2 * Math.pow(Math.abs(2 * u - 1), 2.2);                 // far out, close to the vortex, far out
+    const a = sc.a0 + sc.dir * sc.turn * e, y = sc.y0 + sc.dy * (u - 0.5) + 0.25 * Math.sin(u * 7 + sc.a0);
+    return out.set(Math.cos(a) * r + swayX(y, flowT), y, Math.sin(a) * r + swayZ(y, flowT));
+  };
+  const fishP = V(0, 0, 0), fishQ = V(0, 0, 0);
+  function fishFrame(dt, time) {
+    if (!fishMesh) return;
+    const per = Math.max(1, FISH_PER_SCHOOL);
+    schools.forEach((sc, k) => {
+      if (sc.life < 0) {                                          // waiting off screen for its next visit
+        sc.wait -= dt;
+        for (let i = 0; i < per; i++) { fishM.scale.setScalar(0); fishM.updateMatrix(); fishMesh.setMatrixAt(k * per + i, fishM.matrix); }
+        if (sc.wait > 0) return;
+        const pick = Math.random();                                // this time: a single fish, a pair, or a small school
+        sc.count = pick < 0.35 ? 1 : pick < 0.6 ? 2 : Math.min(per, 6 + Math.floor(Math.random() * 11));
+        sc.life = 0; sc.dur = (sc.count < 3 ? 10 : 8) + Math.random() * 4; sc.a0 = Math.random() * 6.283; sc.dir = 1;   // swims with the vortex's swirl
+        sc.turn = 2.4 + Math.random() * 1.6; sc.r = 1.4 + Math.random() * 0.8;
+        sc.y0 = mobile ? (Math.random() - 0.5) * 3.0 : (Math.random() < 0.6 ? -0.55 + Math.random() * 0.85 : -2.4 - Math.random() * 0.7);   // in the open water above or below the ring
+        sc.dy = (Math.random() - 0.5) * 0.5;
+      }
+      sc.life += dt / sc.dur * VORTEX_SPEED * (1 + rush * 0.8);   // speeds up whenever you scroll, either way
+      const lastU = 1 + 0.16;
+      if (sc.life >= lastU || sc.life < -0.001) { sc.life = -1; sc.wait = FISH_EVERY[0] + Math.random() * (FISH_EVERY[1] - FISH_EVERY[0]); return; }
+      sc.fish.forEach((f, i) => {
+        if (i >= sc.count) { fishM.scale.setScalar(0); fishM.updateMatrix(); fishMesh.setMatrixAt(k * per + i, fishM.matrix); return; }
+        const few = sc.count < 3;                                  // a solo fish or a pair swims close, without the long ribbon
+        // each fish follows the leader's path a little behind, speeding up and dropping back a touch
+        const u = sc.life - (few ? i * 0.015 : f.d) - 0.012 * Math.sin(time * 1.7 * f.sp + f.ph);
+        const vis = u > 0 && u < 1 ? Math.min(1, u / 0.05, (1 - u) / 0.05) : 0;
+        const uc = Math.min(1, Math.max(0, u));
+        schoolAt(sc, uc, fishP); schoolAt(sc, Math.min(1, uc + 0.004), fishQ);
+        fishFwd.subVectors(fishQ, fishP); if (fishFwd.lengthSq() < 1e-8) fishFwd.set(1, 0, 0); fishFwd.normalize();
+        fishSide.crossVectors(fishFwd, fishUp).normalize();
+        const drift = Math.sin(time * 0.8 * f.sp + f.ph * 2) * 0.12;           // each drifts sideways a little on its own
+        fishM.position.copy(fishP).addScaledVector(fishSide, (few ? f.side * 0.35 : f.side) + drift).addScaledVector(fishUp, f.up + Math.sin(time * 1.1 + f.ph) * 0.05);
+        fishUpO.copy(fishUp).addScaledVector(fishFwd, -fishFwd.dot(fishUp)).normalize(); fishZ.crossVectors(fishFwd, fishUpO);
+        fishM.quaternion.setFromRotationMatrix(fishB.makeBasis(fishFwd, fishUpO, fishZ));
+        fishM.rotateY(Math.cos(time * 0.8 * f.sp + f.ph * 2) * 0.12);          // and turns as it drifts
+        fishM.scale.setScalar(f.s * vis * FISH_SIZE * (few ? 0.8 : 1)); fishM.updateMatrix(); fishMesh.setMatrixAt(k * per + i, fishM.matrix);   // solos and pairs swim closer, so they're a touch smaller
+      });
+    });
+    fishMesh.instanceMatrix.needsUpdate = true;
+    const active = schools.some(sc => sc.life >= 0);
+    fishMaskK.value = active ? FISH_ALPHA : 0;
+    vortex.updateMatrixWorld(); fishMesh.userData.mask.matrix.copy(vortex.matrixWorld);
+  }
+
+  /* ---------- input ---------- */
+  const hint = $('hint');
+  const touched = () => { lastInput = performance.now(); auto = 0; snapped = false; hint.classList.add('gone'); };
+  addEventListener('wheel', e => {
+    if (sheetOpen) return;                                     // an open page (About, a project) scrolls normally
+    e.preventDefault(); if (pop) return;
+    const k = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1;
+    tgt += (e.deltaY + e.deltaX) * k * SCROLL_POWER;
+    tgt = Math.max(off - 6, Math.min(off + 6, tgt)); touched();
+  }, { passive: false });
+
+  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+  function pick(cx, cy) {
+    ndc.set(cx / innerWidth * 2 - 1, -(cy / innerHeight) * 2 + 1); ray.setFromCamera(ndc, camera);
+    const h = ray.intersectObjects(hitList, false)[0]; return h ? h.object.userData.slot : -1;
+  }
+  let down = null, hovered = -1;
+  const el = renderer.domElement;
+  el.addEventListener('pointerdown', e => {
+    if (pop) return;
+    down = { lx: e.clientX, ly: e.clientY, t: performance.now(), moved: 0, v: 0 };
+    dragging = true; el.setPointerCapture(e.pointerId); tgt = off; touched();
+  });
+  el.addEventListener('pointermove', e => {
+    if (!down) { if (e.pointerType === 'mouse') { hovered = pick(e.clientX, e.clientY); el.style.cursor = hovered >= 0 ? 'pointer' : 'grab'; } return; }
+    const dx = e.clientX - down.lx, dy = e.clientY - down.ly, now = performance.now();
+    const px = mobile ? innerHeight / 4.2 : innerWidth / 6.5;
+    const d = -(dx * dirX - dy * dirY) / px;      // movement along the ring's direction on screen
+    tgt += d; down.moved += Math.abs(dx) + Math.abs(dy);
+    down.v = down.v * 0.5 + (d / (Math.max(8, now - down.t) / 1000)) * 0.5;
+    down.lx = e.clientX; down.ly = e.clientY; down.t = now; touched();
+  });
+  const up = e => {
+    if (!down) return;
+    if (down.moved < 8) { const s = pick(e.clientX, e.clientY); if (s >= 0) popSlot(s); }
+    else if (performance.now() - down.t < 120) tgt += Math.max(-4, Math.min(4, down.v * 0.3));   // flick
+    down = null; dragging = false; touched();
+  };
+  el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+  el.addEventListener('pointerleave', () => { hovered = -1; });
+  addEventListener('keydown', e => {
+    if (e.key === 'Escape' && sheetOpen) { if (galExit && galExit()) return; return hide(); }
+    if (sheetOpen) { if (galStep && (e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) galStep(e.key === 'ArrowRight' ? 1 : -1); return; }
+    const step = ['ArrowRight', 'ArrowDown', 'PageDown'].includes(e.key) ? 1 : ['ArrowLeft', 'ArrowUp', 'PageUp'].includes(e.key) ? -1 : 0;
+    if (step) { touched(); tgt = Math.round(tgt) + step; snapped = true; }
+    else if (e.key === 'Enter' && document.activeElement === document.body) popCard(Math.round(off));
+  });
+
+  /* ---------- caption ---------- */
+  const cap = $('cap');
+  function caption(i) {
+    const p = P[i]; cap.classList.add('fade');
+    clearTimeout(caption.t);
+    caption.t = setTimeout(() => {
+      $('capTitle').textContent = p.title;
+      $('capMeta').textContent = [p.year, p.category].filter(Boolean).join(' · ');
+      cap.classList.remove('fade');
+    }, 180);
+  }
+
+  /* ---------- loop ---------- */
+  const clock = new THREE.Clock();
+  function frame() {
+    const dt = Math.min(clock.getDelta(), 0.05), now = performance.now();
+    softTime.value = now / 1000;
+    smokeFrame(dt); sharkFrame(dt, now);
+    const idle = !reduce && !dragging && !sheetOpen && !pop && now - lastInput > IDLE_MS;
+    if (pop) {                                    // pop, then open the project
+      pop.t += dt;
+      if (pop.t > POP_TIME) { const i = pop.slot % N; pop = null; openProject(i); }
+    }
+    if (idle) {                                   // ease into the automatic drift
+      auto = Math.min(1, auto + dt / 2.5);
+      tgt += (mobile ? -1 : 1) * AUTO_SPEED * auto * auto * (3 - 2 * auto) * dt;   // on phones the cards drift downwards
+    } else if (!dragging && !snapped && now - lastInput > 250) { tgt = Math.round(tgt); snapped = true; }
+    off += (tgt - off) * (1 - Math.exp(-dt / (dragging ? 0.07 : SMOOTHING)));
+    for (let i = 0; i < S; i++) {
+      let p = ((i - off) % S + S) % S; if (p >= S / 2) p -= S;
+      const s = slots[i];
+      s.g.renderOrder = Math.cos(p * step) < 0 ? 1 : 20;      // behind the vortex, or in front of it
+      const popping = pop && pop.slot === i;
+      s.hover += ((hovered === i || popping ? 1 : 0) - s.hover) * (1 - Math.exp(-dt * (popping ? 18 : 9)));
+      place(p, s);
+      if (popping) s.light += 0.6 * Math.sin(Math.PI * ss(0, POP_TIME, pop.t));   // flash of light
+      const cool = (1 - s.front) * PANEL_DEPTH;                // cards further back take on the scene's cool navy
+      s.mat.color.setRGB(s.light * (1 - 0.22 * cool), s.light * (1 - 0.1 * cool), s.light);
+      s.cloud.material.uniforms.k.value = PANEL_CLOUD * (0.3 + 0.7 * s.front);   // thinner clouds towards the back
+      if (LITE) { const near = s.front > 0.3; s.cloud.visible = near && PANEL_CLOUD > 0; s.glass[0].visible = s.glass[1].visible = near; }   // phones: skip them at the back
+    }
+    const ci = ((Math.round(off) % N) + N) % N;
+    if (ci !== current) { current = ci; caption(ci); }
+    vortexFrame(reduce ? 0 : now / 1000, reduce ? 0 : dt);
+    fishFrame(reduce ? 0 : dt, now / 1000);
+    renderer.getDrawingBufferSize(sharkScr.value);               // the screen size (the smoke wall needs it every frame)
+    if (sharkMaskK.value > 0 || fishMaskK.value > 0) {           // draw the shark's and the fish's shapes into the small, blurry mask
+      const sw = Math.max(64, Math.round(innerWidth / 3)), sh = Math.max(32, Math.round(innerHeight / 3));
+      if (sharkMaskRT.width !== sw || sharkMaskRT.height !== sh) sharkMaskRT.setSize(sw, sh);
+      const cc = renderer.getClearColor(new THREE.Color()), ca = renderer.getClearAlpha();
+      renderer.setRenderTarget(sharkMaskRT); renderer.setClearColor(0x000000, 1); renderer.clear(); renderer.render(sharkMaskScene, camera);
+      renderer.setRenderTarget(null); renderer.setClearColor(cc, ca);
+    }
+    composer.render();
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+} else if (!N) {
+  $('cap').style.display = 'none';
+}
+}
+</script>
+</body>
+</html>
