@@ -102,6 +102,7 @@ nav button:hover,nav button[aria-pressed=true]{color:var(--ink);background:rgba(
 .gplay{position:absolute;inset:0;display:grid;place-items:center;z-index:1}
 .gplay span{width:76px;height:76px;border-radius:50%;background:rgba(0,0,0,.6);border:1px solid rgba(255,255,255,.4);display:grid;place-items:center;font-size:28px;padding-left:5px}
 .gplay:hover span{background:rgba(255,255,255,.2)}
+.gstage.vid:not(.big) .gbig{display:none}   /* videos use their player's own fullscreen button (still shown when enlarged, to get back out) */
 .gext{position:absolute;left:14px;top:46px;font-size:13px;padding:4px 10px;border-radius:999px;background:rgba(0,0,0,.6);text-decoration:none;z-index:2}
 .gthumbs{display:flex;gap:6px;padding:10px 12px;overflow-x:auto;border-bottom:1px solid var(--line);cursor:grab;scrollbar-width:thin}.gthumbs.drag{cursor:grabbing}
 .gthumbs button{flex:none;position:relative;width:104px;aspect-ratio:16/9;padding:0;opacity:.55;outline:2px solid transparent;outline-offset:-2px;scroll-snap-align:center;transition:opacity .2s}
@@ -266,8 +267,7 @@ function openProject(i) {
     ? `<div class="gslide"><img src="${esc(g.image)}" alt="${esc(p.title)} – image ${k + 1}" draggable="false" ${k > 1 ? 'loading="lazy"' : ''}></div>`
     : g.video
     ? `<div class="gslide"><video src="${esc(g.video)}" poster="${esc(g.poster || '')}" controls playsinline preload="metadata"></video></div>`
-    : `<div class="gslide" data-yt="${esc(g.youtube)}"><img src="${esc(g.poster || '')}" alt="" draggable="false"><button class="gplay" aria-label="Play video"><span>▶</span></button>
-        <a class="gext" href="https://www.youtube.com/watch?v=${encodeURIComponent(g.youtube)}" target="_blank" rel="noopener">Watch on YouTube ↗</a></div>`;
+    : `<div class="gslide" data-yt="${esc(g.youtube)}"><img src="${esc(g.poster || '')}" alt="" draggable="false"><button class="gplay" aria-label="Play video"><span>▶</span></button></div>`;
   const many = items.length > 1;
   show(`<div class="gstage"><div class="gtrack" id="gTrack">${items.map(slide).join('')}</div>
       ${many ? `<span class="gcount" id="gCount"></span>` : ''}
@@ -305,7 +305,7 @@ function openProject(i) {
     if (!anim && !track.classList.contains('drag')) want = k;
     if (k === cur) return; cur = k;
     if (many) $('gCount').textContent = `${cur + 1} / ${items.length}`;
-    track.parentElement.classList.toggle('vid', !!items[cur] && !!items[cur].video);
+    track.parentElement.classList.toggle('vid', !!items[cur] && !items[cur].image);   // a video or YouTube clip
     const sv = track.children[cur] && track.children[cur].querySelector('video');
     track.querySelectorAll('video').forEach(v => { if (v !== sv && !v.paused) v.pause(); });
     if (sv && sv.paused) {                                   // the video on show starts by itself
