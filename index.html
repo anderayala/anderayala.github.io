@@ -69,6 +69,14 @@ nav button:hover,nav button[aria-pressed=true]{color:var(--ink);background:rgba(
   .cap>div{flex:1}
   .hint{display:none}
 }
+@media (orientation:landscape) and (max-height:520px){     /* phones turned sideways: keep the title small so it doesn't cover the ring */
+  .hero{max-width:min(46vw,420px);bottom:max(3vh,14px)}
+  .hero h1{font-size:clamp(16px,2.5vw,20px);line-height:1.15;margin:0 0 5px}
+  .hero p{font-size:11px;line-height:1.4}
+  .cap{bottom:max(3vh,14px)}
+  .cap small{font-size:11px}
+  .cap strong{font-size:15px}
+}
 </style>
 <div class="hero">
   <h1 id="role"></h1>
@@ -270,7 +278,6 @@ function openProject(i) {
     : `<div class="gslide" data-yt="${esc(g.youtube)}"><img src="${esc(g.poster || '')}" alt="" draggable="false"><button class="gplay" aria-label="Play video"><span>▶</span></button></div>`;
   const many = items.length > 1;
   show(`<div class="gstage"><div class="gtrack" id="gTrack">${items.map(slide).join('')}</div>
-      ${many ? `<span class="gcount" id="gCount"></span>` : ''}
       <button class="gbig" id="gBig" aria-label="Enlarge" title="Enlarge"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div>
     ${many ? `<div class="gthumbs" id="gThumbs">${items.map((g, k) => `<button data-k="${k}" aria-label="Show item ${k + 1}"><img src="${esc(thumbOf(g))}" alt="" loading="lazy" draggable="false">${g.image ? '' : '<i>▶</i>'}</button>`).join('')}</div>` : ''}
     <div class="body"><div><h2 id="shTitle">${esc(p.title)}</h2>${meta ? `<div class="meta">${meta}</div>` : ''}</div>
@@ -304,7 +311,6 @@ function openProject(i) {
     const k = Math.round(track.scrollLeft / Math.max(1, track.clientWidth));
     if (!anim && !track.classList.contains('drag')) want = k;
     if (k === cur) return; cur = k;
-    if (many) $('gCount').textContent = `${cur + 1} / ${items.length}`;
     track.parentElement.classList.toggle('vid', !!items[cur] && !items[cur].image);   // a video or YouTube clip
     const sv = track.children[cur] && track.children[cur].querySelector('video');
     track.querySelectorAll('video').forEach(v => { if (v !== sv && !v.paused) v.pause(); });
