@@ -265,8 +265,7 @@ function openProject(i) {
   const slide = (g, k) => g.image
     ? `<div class="gslide"><img src="${esc(g.image)}" alt="${esc(p.title)} – image ${k + 1}" draggable="false" ${k > 1 ? 'loading="lazy"' : ''}></div>`
     : g.video
-    ? `<div class="gslide"><video src="${esc(g.video)}" poster="${esc(g.poster || '')}" controls playsinline preload="none"></video>
-        <a class="gext" href="${esc(p.link || g.video)}" target="_blank" rel="noopener">Not playing? Watch on ArtStation ↗</a></div>`
+    ? `<div class="gslide"><video src="${esc(g.video)}" poster="${esc(g.poster || '')}" controls playsinline preload="metadata"></video></div>`
     : `<div class="gslide" data-yt="${esc(g.youtube)}"><img src="${esc(g.poster || '')}" alt="" draggable="false"><button class="gplay" aria-label="Play video"><span>▶</span></button>
         <a class="gext" href="https://www.youtube.com/watch?v=${encodeURIComponent(g.youtube)}" target="_blank" rel="noopener">Watch on YouTube ↗</a></div>`;
   const many = items.length > 1;
@@ -307,7 +306,13 @@ function openProject(i) {
     if (k === cur) return; cur = k;
     if (many) $('gCount').textContent = `${cur + 1} / ${items.length}`;
     track.parentElement.classList.toggle('vid', !!items[cur] && !!items[cur].video);
-    track.querySelectorAll('video').forEach((v, i) => { if (!v.paused) v.pause(); });
+    const sv = track.children[cur] && track.children[cur].querySelector('video');
+    track.querySelectorAll('video').forEach(v => { if (v !== sv && !v.paused) v.pause(); });
+    if (sv && sv.paused) {                                   // the video on show starts by itself
+      sv.preload = 'auto';
+      const pl = sv.play();
+      if (pl && pl.catch) pl.catch(() => { sv.muted = true; sv.play().catch(() => {}); });   // browsers that block sound: start muted instead
+    }
     if (thumbs) for (const b of thumbs.children) { const on = +b.dataset.k === cur; b.setAttribute('aria-current', on); if (on) b.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' }); }
   }
   track.addEventListener('scroll', () => requestAnimationFrame(update), { passive: true });
