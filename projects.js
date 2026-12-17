@@ -18,8 +18,8 @@
 
 window.SITE = {
   name: "Ander Ayala",
-  role: "General 3D Artist / Engine Developer",
-  intro: "Real-time 3D, VR and heritage reconstructions in Unreal Engine and Unity.",
+  role: "Technical 3D Artist",
+  intro: "Real-time 3D & XR in Unreal Engine and Unity, from heritage reconstructions to product visuals.",
   // The About page. Each string in "about" is a paragraph.
   about: [
     "I'm Ander, a 3D artist who builds worlds you can step into. Most of my work lives in real time: environments, " +
